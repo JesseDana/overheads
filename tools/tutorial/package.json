@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Fonts for rendering the Overheads tutorial video",
+  "dependencies": {
+    "@fontsource/barlow-semi-condensed": "5.0.13"
+  }
+}

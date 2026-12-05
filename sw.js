@@ -1,7 +1,7 @@
 // Overheads offline cache. The page opens with no signal once it has been opened once with one.
 // The page itself: network first (so updates arrive), falling back to the saved copy after 3 seconds or when offline.
 // Everything else (icons, jsPDF, fonts): the saved copy first, refreshed in the background.
-const VERSION = 'overheads-v1';
+const VERSION = 'overheads-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'docs/apple-touch-icon.png'];
 const EXTRA = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 
@@ -29,7 +29,12 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const sameSite = url.origin === self.location.origin;
+  // video and other partial requests go straight to the network
+  if (req.headers.has('range')) return;
   if (req.mode === 'navigate') {
+    // only the app page itself; opening anything else here (the tutorial video, a doc) must not replace the saved page
+    const scope = new URL(self.registration.scope);
+    if (!(sameSite && (url.pathname === scope.pathname || url.pathname === scope.pathname + 'index.html'))) return;
     e.respondWith((async () => {
       const c = await caches.open(VERSION);
       try {

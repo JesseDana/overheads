@@ -1302,7 +1302,7 @@ function renderEmpty(){
   const e=$('#empty');const ban=$('#banner');
   ban.hidden=true;{const n=$('#saveNote');n.hidden=S.mode!=='local';n.textContent='This browser only';n.title='Saved in this browser only'}
   if(S.mode==='loading'){e.hidden=false;e.innerHTML=`<div class="card"><h2>Loading plans…</h2></div>`;return}
-  if(!S.scenes.size){e.hidden=false;e.innerHTML=`<div class="card"><h2>No plans yet</h2><p>Open the example to see how it works, or start a blank room. Set is the room and furniture; Shots is talent, cameras and beats.</p><p>You can also send Claude scout photos, a 360 or a scan export in chat, and it will draw the room and blocking into this page.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="emptyEx">Open the example</button><button class="btn" id="emptyNew">Blank room</button><button class="btn" id="emptyImp">Import a plan file</button></div></div>`;return}
+  if(!S.scenes.size){e.hidden=false;e.innerHTML=`<div class="card"><h2>No plans yet</h2><p>Open the example to see how it works, or start a blank room. Set is the room and furniture; Shots is talent, cameras and beats.</p><p>You can also ask an AI chat to draw the room and blocking from scout photos or a floor plan, then bring it in with Share › Paste overhead.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="emptyEx">Open the example</button><button class="btn" id="emptyNew">Blank room</button><button class="btn" id="emptyImp">Import a plan file</button></div></div>`;return}
   e.hidden=true;
 }
 
