@@ -10,6 +10,24 @@ It's one HTML file. There's no build step, no server and no account. It runs in 
 
 <img src="docs/screenshot-phone.png" width="320" alt="Overheads on a phone">
 
+## Watch the tutorial
+
+[![The tutorial: building a scene in Overheads from a blank start](docs/tutorial/poster.jpg)](https://jessedana.github.io/overheads/docs/tutorial/overheads-tutorial.mp4)
+
+A seven-minute walkthrough that starts from the empty screen and builds one scene: a living room, a light, an interview with two people and two cameras, a move, a second shot, the PDF, and the round trip through an AI chat. Captions explain each step, and there's no sound. Chapters:
+
+- [Start a plan](https://jessedana.github.io/overheads/docs/tutorial/overheads-tutorial.mp4#t=0) 0:00
+- [Build the room](https://jessedana.github.io/overheads/docs/tutorial/overheads-tutorial.mp4#t=32) 0:32
+- [Light the room](https://jessedana.github.io/overheads/docs/tutorial/overheads-tutorial.mp4#t=99) 1:39
+- [Place the talent](https://jessedana.github.io/overheads/docs/tutorial/overheads-tutorial.mp4#t=134) 2:14
+- [Add cameras](https://jessedana.github.io/overheads/docs/tutorial/overheads-tutorial.mp4#t=176) 2:56
+- [Block a move with beats](https://jessedana.github.io/overheads/docs/tutorial/overheads-tutorial.mp4#t=229) 3:49
+- [Add shots](https://jessedana.github.io/overheads/docs/tutorial/overheads-tutorial.mp4#t=300) 5:00
+- [Export and share](https://jessedana.github.io/overheads/docs/tutorial/overheads-tutorial.mp4#t=338) 5:38
+- [Take it with you](https://jessedana.github.io/overheads/docs/tutorial/overheads-tutorial.mp4#t=413) 6:53
+
+The AI reply pasted in the export chapter was written for the video, to show the steps; it isn't a real AI's answer.
+
 ## Use it
 
 Open it at **https://jessedana.github.io/overheads/**, or open `index.html` from this repo in any browser.
@@ -49,6 +67,8 @@ python -m pytest -q              # about 9 minutes
 ```
 
 Chrome is expected at `/usr/bin/google-chrome`; set `OVERHEADS_CHROME` to use another browser binary. The suite also runs the page with a stub of the claude.ai host runtime, which is where the app started: inside claude.ai it can share plans across devices and let Claude read and write them.
+
+The tutorial video is rendered from the app itself by `tools/tutorial`: a script drives the page in headless Chromium, draws the cursor and writes a captioned clip per chapter. What happens on screen is in `tools/tutorial/script.py`, so after a change to the interface the video can be made again rather than re-recorded. Setup is at the top of `tools/tutorial/tutorial.py`.
 
 ## Origins
 
