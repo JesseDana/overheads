@@ -44,6 +44,8 @@ button,select,input,textarea{font:inherit;color:inherit}
 #toolsHost .tools{display:flex;flex-direction:row;gap:6px;overflow:visible}
 #toolsHost .tools .btn{flex-direction:row;gap:5px;padding:4px 9px 4px 7px;min-height:34px;font-size:14px;border-color:var(--line);background:var(--panel)}#toolsHost .tools .btn .ico{width:16px;height:16px;flex-basis:16px}
 #toolsHost .tools .btn::before{content:"+";font-weight:700;color:var(--muted)}
+#toolsHost{right:calc(max(10px,env(safe-area-inset-right,0px)) + 56px)}#toolsHost .tools{flex-wrap:wrap}
+@media (max-width:380px){#toolsHost{left:calc(max(8px,env(safe-area-inset-left,0px)) + 84px)}#toolsHost .tools{gap:4px}#toolsHost .tools .btn{padding:4px 7px 4px 6px;font-size:13px;gap:3px}#toolsHost .tools .btn .ico{display:none}}
 body.space-set .t-shots,body.space-shots .t-set{display:none!important}
 body.space-set #beats,body.space-set #frames-m,body.space-set .fr-panel{display:none!important}
 body.space-shots .bottom .tools:empty{display:none}
@@ -75,7 +77,7 @@ details.more>summary::after{content:"›";margin-left:auto;font-size:18px;transi
 #cv{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--paper);cursor:grab}
 #cv.dragging{cursor:grabbing}
 .side{display:none}
-@media (min-width:768px) and (min-height:560px){
+@media (min-width:768px) and (min-height:560px), (min-width:620px) and (max-height:559px) and (orientation:landscape){
   .stage{grid-template-columns:minmax(0,1fr) 340px}
   .side{display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--panel);min-height:0;overflow:auto}
   .bottom{flex-direction:row;align-items:center}.bottom .beats{flex:1 1 auto;min-width:0}
@@ -242,7 +244,7 @@ details.more>summary::after{content:"›";margin-left:auto;font-size:18px;transi
 #worldG text{pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (pointer:coarse){.btn{min-height:40px}.seg button{min-height:40px;min-width:40px}.sw button{width:34px;height:34px}.chip{min-height:38px}.fitbtn .btn{min-width:40px;min-height:40px;}.multibar .btn{min-height:40px}}
-@media (min-width:768px) and (min-height:560px){.bottom{align-items:flex-start}.bottom .beats,.bottom .tools{max-width:100%}}
+@media (min-width:768px) and (min-height:560px), (min-width:620px) and (max-height:559px) and (orientation:landscape){.bottom{align-items:flex-start}.bottom .beats,.bottom .tools{max-width:100%}}
 .gall{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2)}.gall .seg button{padding:4px 8px;font-size:13px;min-height:30px;white-space:nowrap}
 @media (pointer:coarse){#cv:focus-visible{outline:none}.seg.spaceseg button{min-height:40px}.undo .btn{min-height:40px;min-width:40px}#toolsHost .tools .btn{min-height:40px}}
 #insp-m .insp-scroll{padding-bottom:18px}#sheet{padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}#ns-name{box-sizing:border-box}
@@ -250,6 +252,26 @@ details.more>summary::after{content:"›";margin-left:auto;font-size:18px;transi
 @media (max-width:700px){.stepper .bname span{font-size:14px}.beats .shotchip{flex:0 1 auto!important;max-width:40%;min-height:44px;box-sizing:border-box;justify-content:center}}
 #cv:focus{outline:none}#cv:focus-visible{outline:none}body.kbd #cv:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 @media (max-width:700px){#sheet button.item{flex-direction:column;align-items:flex-start;gap:2px}#sheet button.item .sub{margin-left:0}#sheet button.item.swrow{flex-direction:row;align-items:center}}
+
+/* ---- layout manager: the visible area (keyboard included) is shared out by what you're doing ---- */
+:root{--kb:0px}
+@media (max-height:559px) and (orientation:landscape) and (min-width:620px){.stage{grid-template-columns:minmax(0,1fr) min(320px,44vw)!important}}
+/* phone controls are a drawer: peek, half, full */
+#insp-m{height:var(--dh,62%);max-height:none!important;bottom:var(--kbs,0px)!important;transition:height .18s ease}
+#insp-m.dragging{transition:none}
+#insp-m .grab{display:block!important;cursor:grab;touch-action:none;padding:6px 0;margin:0 auto;background-clip:content-box;height:4px;box-sizing:content-box;width:44px}
+#insp-m>.panel-h{touch-action:none}
+#insp-m .insp-scroll{flex:1 1 auto!important}
+/* every sheet stays inside the visible area, with Done in reach */
+#sheet{max-height:calc(100% - 24px - var(--kb))}
+#sheet .sheet-x{position:sticky;display:block;width:max-content;top:0;margin:-2px 8px -38px auto;background:var(--panel);z-index:2}#sheet .sheet-x+h3{padding-right:72px}
+body.kbd #sheet.kbtop{top:calc(64px + env(safe-area-inset-top,0px))!important;bottom:auto!important;transform:translateX(-50%)!important;left:50%!important;right:auto!important;max-height:calc(100% - 76px - var(--kb))!important}
+@media (min-width:768px) and (min-height:560px), (min-width:620px) and (max-height:559px) and (orientation:landscape){#toast{left:calc((100% - 340px)/2);max-width:min(520px,calc(100% - 340px - 160px))!important}}
+/* toasts have their own lane, under the plan's top row, clear of buttons */
+#toast{top:calc(64px + 56px + env(safe-area-inset-top,0px))}
+.flash{animation:flash 1.2s ease}
+.btn:focus:not(:focus-visible),.item:focus:not(:focus-visible),.seg button:focus:not(:focus-visible){outline:none}
+@keyframes flash{0%,40%{background:color-mix(in srgb,var(--accent) 22%,transparent)}100%{background:transparent}}
 </style>
 
 <div id="app">
@@ -453,7 +475,22 @@ function camGeom(sc,cam){const R=rigOf(sc,cam),src=ownFmt(cam)?cam:(R||cam||{}),
   const w=W/mh>A?mh*A:W,h=W/mh>A?mh:W/A;return {w,h,ar:w/h,body:bk,bodyName:B.n,brand:B.b,mode:mi,modeName:mn,sq,arKey:arK,arName:ASPECTS[arK].n,own:ownFmt(cam),arShot,rig:R}}
 const nextLetter=sc=>{const used=new Set((sc.rig||[]).map(r=>r.name));for(const L of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')if(!used.has(L))return L;return 'Cam '+((sc.rig||[]).length+1)};
 // scout photos: one per camera per beat, or one for every beat ('all'); stored as an asset URL, or inline when there's no asset store
-const PH_SRC=/^(https:\/\/[^\s"'<>]+|\/_blob\/[\w-]+|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+)$/;
+const PH_SRC=/^(https:\/\/[^\s"'<>]+|\/_blob\/[\w-]+|local:[A-Za-z0-9_-]{1,40}|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+)$/;
+function fileInput(){document.querySelectorAll('input.fpick').forEach(x=>x.remove());const inp=document.createElement('input');inp.className='fpick';inp.hidden=true;document.body.appendChild(inp);return inp}
+// browser-only mode keeps scout photos in IndexedDB ('local:<id>'), so the plans in localStorage stay small
+const LF={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open('shotplans-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
+  async put(k,v){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})},
+  async get(k){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}};
+const phLoading=new Set();
+function phSrc(src){const d=S.phData.get(src);if(d)return d;if(!src.startsWith('local:'))return src;
+  if(!phLoading.has(src)){phLoading.add(src);LF.get(src.slice(6)).then(v=>{if(typeof v==='string'){S.phData.set(src,v);renderAll()}}).catch(()=>{})}return null}
+async function phData(src){if(src.startsWith('data:'))return src;if(S.phData.has(src))return S.phData.get(src);if(src.startsWith('local:')){const v=await LF.get(src.slice(6));if(typeof v==='string'){S.phData.set(src,v);return v}return null}
+  try{const bl=await (await fetch(src)).blob();const v=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(bl)});S.phData.set(src,v);return v}catch(e){return null}}
+// photos that arrived inline (an older save, an imported plan file) move into IndexedDB
+async function moveLocalPhotos(){if(S.mode!=='local')return;for(const [id,sc] of S.scenes){let moved=false;
+  for(const it of [...sc.items,...(sc.stash||[])]){if(it.kind!=='cam'||!it.photos)continue;for(const ph of Object.values(it.photos)){if(!ph.src.startsWith('data:'))continue;
+    try{const k='p'+uid();await LF.put(k,ph.src);S.phData.set('local:'+k,ph.src);ph.src='local:'+k;moved=true}catch(e){return}}}
+  if(moved){S.pending.add(id);flush(id)}}}
 function photoKey(sc,cam,t){const ph=cam&&cam.photos;if(!ph)return null;const b=sc.beats[clamp(Math.round(t??S.beat),0,sc.beats.length-1)];return b&&ph[b.id]?b.id:ph.all?'all':null}
 function photoFor(sc,cam,t){const k=photoKey(sc,cam,t);return k?cam.photos[k]:null}
 const rot=(x,y,r)=>{const c=Math.cos(r*RAD),s=Math.sin(r*RAD);return [x*c-y*s,x*s+y*c]};
@@ -463,7 +500,7 @@ const S={scenes:new Map(),curId:null,beat:0,t:null,sel:null,view:{x:-2,y:-2,s:40
   showFrames:true,snap:true,dims:true,allBeats:false,mode:'loading',db:null,assets:null,downloads:null,
   space:'shots',moreOpen:null,phData:new Map(),phAlign:'cam',pv:{small:false,manual:false},multi:[],hist:new Map(),redo:new Map(),synced:new Map(),syncedObj:new Map(),swallow:0,usage:{},gen:new Map(),sent:new Map(),retry:new Map(),coarse:matchMedia('(pointer:coarse)').matches,pending:new Set(),inflight:new Set(),again:new Set(),timers:new Map(),drag:null,playing:false};
 const cur=()=>S.scenes.get(S.curId);
-const DESK='(min-width:768px) and (min-height:560px)';
+const DESK='(min-width:768px) and (min-height:560px), (min-width:620px) and (max-height:559px) and (orientation:landscape)';
 const isPosed=it=>it.kind==='char'||it.kind==='cam';
 
 /* ---------- scene model ---------- */
@@ -926,7 +963,7 @@ function camTilt(sc,cam,p,t,s,H){ // degrees, up positive; "eyes on third" when 
 function frameInfo(sc,cam,t,Wp,opt={}){
   const G=camGeom(sc,cam),H=Wp/G.ar,p=poseT(sc,cam,t),f=p.f||35,sw=G.w,d=dv(p.r),rt=rv(p.r),s=f/sw*Wp,ch=p.h??5;
   const tilt=camTilt(sc,cam,p,t,s,H)*RAD;
-  const ph0=opt.nophoto?null:photoFor(sc,cam,t),ph=ph0&&!ph0.hide?ph0:null;
+  const ph0=opt.nophoto?null:photoFor(sc,cam,t),ph=ph0&&!ph0.hide&&phSrc(ph0.src)?ph0:null;
   const out=[];let svg='',defs='';const gid='g'+Math.round(Math.random()*1e9);let gi=0;
   const proj=(x,y)=>{const dx=x-p.x,dy=y-p.y;return {depth:dx*d[0]+dy*d[1],lat:dx*rt[0]+dy*rt[1],dist:Math.hypot(dx,dy)}};
   const beats=sc.beats.length,ti=Math.round(t),moving=!cam.held&&beats>1;
@@ -1094,7 +1131,7 @@ function frameInfo(sc,cam,t,Wp,opt={}){
   const wh=raycastWall(sc,p.x,p.y,d[0],d[1]),wd=wh?Math.max(.6,wh.t):1e4,fy=H/2-Math.tan(Math.atan2(-ch,wd)-tilt)*s;
   let floor='';if(fy<H&&!ph)floor=`<rect x="0" y="${Math.max(0,fy)}" width="${Wp}" height="${H-Math.max(0,fy)}" fill="#c3c8bf"/>`;
   if(ph){const pw=2*Math.tan(ph.hf/2*RAD)*s,phh=pw/ph.ar,ox=Wp/2+Math.tan(clamp(normA(ph.r-p.r),-80,80)*RAD)*s,oy=H/2-Math.tan(clamp(ph.tl*RAD-tilt,-1.4,1.4))*s;
-    floor=`<image href="${esc(S.phData.get(ph.src)||ph.src)}" x="${(ox-pw/2).toFixed(1)}" y="${(oy-phh/2).toFixed(1)}" width="${pw.toFixed(1)}" height="${phh.toFixed(1)}" preserveAspectRatio="none"/>`}
+    floor=`<image href="${esc(phSrc(ph.src))}" x="${(ox-pw/2).toFixed(1)}" y="${(oy-phh/2).toFixed(1)}" width="${pw.toFixed(1)}" height="${phh.toFixed(1)}" preserveAspectRatio="none"/>`}
   let thirds='';for(const x of [Wp/3,2*Wp/3])thirds+=`<path d="M${x} 0V${H}" stroke="#ffffff" stroke-opacity=".55" stroke-width="1"/>`;for(const y of [H/3,2*H/3])thirds+=`<path d="M0 ${y}H${Wp}" stroke="#ffffff" stroke-opacity=".55" stroke-width="1"/>`;
   const hf=hfov(f,sw),bg=[];for(const a2 of [-hf/2+1,0,hf/2-1]){const h=raycastWall(sc,p.x,p.y,...dv(p.r+a2));if(h&&h.w.name&&!bg.includes(h.w.name))bg.push(h.w.name)}
   const id='c'+cam.id+Math.round(Math.random()*1e6);
@@ -1418,11 +1455,12 @@ function renderInsp(){
   $('#insp-d').innerHTML=h;
   const im=$('#insp-m');const mobile=!matchMedia(DESK).matches;
   im.hidden=!(mobile&&(it||S.sceneInsp)&&!S.multi.length)||!!(S.drag&&S.drag.type!=='pan'&&S.drag.type!=='pinch'&&S.drag.type!=='box');
+  if(!(mobile&&(it||S.sceneInsp)&&!S.multi.length))S.drawerFor=null;
   const mb=$('#multibar');mb.hidden=!(S.multi.length&&mobile);document.body.classList.toggle('has-multi',!mb.hidden);if(!mb.hidden)mb.innerHTML=`<div class="mrow"><b>${S.multi.length} selected</b>${(()=>{const ms=S.multi.map(id=>sc.items.find(i=>i.id===id)).filter(Boolean);return sc.beats.length>1&&ms.length&&ms.every(isPosed)?`<span class="gall" title="Move the group in this beat, or in every beat"><span class="seg"><button data-act="gall" data-v="0" aria-pressed="${!S.gAll}">This beat</button><button data-act="gall" data-v="1" aria-pressed="${!!S.gAll}">Every beat</button></span></span>`:''})()}<button class="btn ghost" data-act="gclear" style="margin-left:auto;font-weight:600">Done</button></div>`;
   if(!im.hidden){const pv=(h.match(/<div class="pvrow[^"]*">(?:<div class="insp-(?:frame|others)"[^>]*><\/div>)+<\/div>/)||[''])[0];
     im.innerHTML=`<div class="grab"></div><div class="panel-h">${it&&it.kind==='cam'?`<span class="hd-cap" data-cam="${it.id}">${esc(title)}</span>`:it&&it.kind==='char'?`<span class="hd-cap"><span class="dot" style="--dot:${it.color}"></span><b>${esc(it.name||'Talent')}</b>${sc.beats.length>1?`<small>beat ${S.beat+1}</small>`:''}</span>`:`<span>${esc(title)}</span>`}<button class="btn ghost" data-act="close" style="color:var(--accent)">Done</button></div>${pv}<div class="insp insp-scroll">${pv?h.replace(pv,''):h}</div>`;
     // the preview shrinks once the controls scroll, and stays small until you ask for it larger: it never grows under your thumb
-    const sc2=im.querySelector('.insp-scroll');if(fresh)S.pv={small:false,manual:false};const pvApply=()=>im.style.setProperty('--pv',(S.pv.small?84:Math.round(Math.min(136,innerHeight*.2)))+'px');
+    const sc2=im.querySelector('.insp-scroll');if(fresh)S.pv={small:false,manual:false};const dkey=S.sel||'insp';if(S.drawerFor!==dkey){S.drawerFor=dkey;requestAnimationFrame(()=>drawer('half',true))}const pvApply=()=>im.style.setProperty('--pv',(S.pv.small?84:Math.round(Math.min(136,innerHeight*.2)))+'px');
     sc2.addEventListener('scroll',()=>{if(!S.pv.manual&&!S.pv.small&&sc2.scrollTop>30){S.pv.small=true;pvApply();}},{passive:true});if(!fresh)sc2.scrollTop=keepM;pvApply()}
   restoreView();fillInspFrames();if(!im.hidden&&!fresh){const sc2=im.querySelector('.insp-scroll');if(sc2)sc2.scrollTop=keepM}
   if(!mobile){side.scrollTop=it||S.multi.length?keepD:0;if(fresh&&it){const r=$('#inspTitle').getBoundingClientRect(),sr=side.getBoundingClientRect();side.scrollTop+=r.top-sr.top-8}}
@@ -1439,6 +1477,8 @@ function onField(e){if(e.type==='change'&&S.gest)setTimeout(()=>{S.gest=null},0)
   else if(f==='shot.name'){shotOf(sc).name=v;renderBeats()}
   else if(it&&it.kind==='cam'&&f==='name'){it.name=v;const R=rigOf(sc,it);if(R){R.name=v;sc.items.forEach(i=>{if(i.rig===R.id)i.name=v})}}
   else if(it&&it.kind==='char'&&f==='name'){it.name=v;const c=sc.cast.find(x=>x.id===it.cast);if(c){c.name=v;sc.items.forEach(i=>{if(i.cast===c.id)i.name=v})}}
+  else if(it&&el.type==='number'&&f!=='pose.f'&&(()=>{const pos=['w','h','t','size','len'].includes(f),lo=el.min!==''?+el.min:pos?0.1:-1e5,hi=el.max!==''?+el.max:pos?500:1e5;
+      if(v>=lo&&v<=hi)return false;if(e.type==='change'){v=clamp(v,lo,hi);el.value=v;return false}return true})()){return}
   else if(it){
     if(f==='pose.h'||f==='pose.tl'){const p={...poseAt(it,S.beat)};p[f.slice(5)]=v;setPoseG(it,S.beat,p,f);
       if(f==='pose.h')document.querySelectorAll(`#hv-${it.id}`).forEach(n=>n.textContent=fmtFt(v));else document.querySelectorAll(`#tv-${it.id}`).forEach(n=>n.textContent=`${v>0?'+':''}${Math.round(v)}° ${v>0?'up':v<0?'down':'level'}`)}
@@ -1542,9 +1582,27 @@ function play(){
 function roomBox(sc){const ws=sc?sc.items.filter(i=>i.kind==='wall'):[];if(!ws.length)return null;const xs=ws.flatMap(w=>[w.x1,w.x2]),ys=ws.flatMap(w=>[w.y1,w.y2]);return {x0:Math.min(...xs)+1,x1:Math.max(...xs)-1,y0:Math.min(...ys)+1,y1:Math.max(...ys)-1}}
 const inRoom=(sc,x,y)=>{const b=roomBox(sc);return b?[clamp(x,b.x0+.5,b.x1-.5),clamp(y,b.y0+.5,b.y1-.5)]:[x,y]};
 // the nearest spot to (x,y) inside the room that isn't on a person or camera in this beat
-function freeSpot(sc,x,y,gap=1.8){[x,y]=inRoom(sc,x,y);const taken=inShot(sc).filter(o=>isPosed(o)&&!poseAt(o,S.beat).out).map(o=>poseAt(o,S.beat));
-  const free=(a,b)=>taken.every(q=>Math.hypot(q.x-a,q.y-b)>=gap);if(free(x,y))return [x,y];
-  for(let r=1;r<=6;r++)for(let k=0;k<12;k++){const a=k*30*RAD,[cx,cy]=inRoom(sc,x+Math.cos(a)*r*.9,y+Math.sin(a)*r*.9);if(free(cx,cy))return [cx,cy]}return [x,y]}
+const segD=(px,py,x1,y1,x2,y2)=>{const ex=x2-x1,ey=y2-y1,L=ex*ex+ey*ey||1,u=clamp(((px-x1)*ex+(py-y1)*ey)/L,0,1);return Math.hypot(px-x1-ex*u,py-y1-ey*u)};
+// the nearest open spot to (x,y) inside the room: clear of people and cameras in this beat, and (unless o.posedOnly) of furniture, lights,
+// frames and walls; o.rad is the new thing's own size; o.sight keeps it out of every camera's line to the people it's aimed at
+function freeSpot(sc,x,y,gap=1.8,o={}){const t=S.beat,posed=inShot(sc).filter(q=>isPosed(q)&&!poseAt(q,t).out).map(q=>({...poseAt(q,t),kind:q.kind,id:q.id}));
+  const set=o.posedOnly?[]:sc.items.filter(i=>['furn','light','frame','text'].includes(i.kind)&&i.shape!=='rug'),walls=o.posedOnly?[]:sc.items.filter(i=>i.kind==='wall'),rad=o.rad||0,hw0=o.w!=null?o.w/2:rad,hh0=o.h!=null?o.h/2:rad;
+  const sight=o.sight?posed.filter(c=>c.kind==='cam').flatMap(c=>[c.aim,...(c.aims||[])].filter(Boolean).map(id=>posed.find(q=>q.id===id)).filter(Boolean).map(q=>[c.x,c.y,q.x,q.y])):[];
+  // how badly a spot clashes: 0 is clear; when nothing nearby is clear, the least-crowded spot wins rather than a pile-up
+  const cost=(a,b)=>{let n=0;for(const q of posed)n+=Math.hypot(q.x-a,q.y-b)<gap+rad*.5?3:0;
+    for(const f of set){const [lx,ly]=rot(a-f.x,b-f.y,-(f.r||0)),c=Math.abs(Math.cos((f.r||0)*RAD)),sn=Math.abs(Math.sin((f.r||0)*RAD)),hw=(f.kind==='furn'?f.w/2:.7)+hw0*c+hh0*sn+.3,hh=(f.kind==='furn'?f.h/2:.7)+hw0*sn+hh0*c+.3;if(Math.abs(lx)<hw&&Math.abs(ly)<hh)n+=Math.hypot(lx,ly)<.75?4:2}
+    for(const w of walls){const L=Math.hypot(w.x2-w.x1,w.y2-w.y1)||1,nx=Math.abs(w.y2-w.y1)/L,ny=Math.abs(w.x2-w.x1)/L;if(segD(a,b,w.x1,w.y1,w.x2,w.y2)<=nx*hw0+ny*hh0+.3)n+=2}
+    for(const L of sight)if(segD(a,b,...L)<=1.4)n+=2;return n};
+  [x,y]=inRoom(sc,x,y);let best=[x,y],bc=cost(x,y);if(!bc)return best;
+  for(let r=1;r<=12;r++)for(let k=0;k<16;k++){const a=k*22.5*RAD,[cx,cy]=inRoom(sc,x+Math.cos(a)*r*.75,y+Math.sin(a)*r*.75),c=cost(cx,cy)+r*.01;if(c<bc){bc=c;best=[Math.round(cx*4)/4,Math.round(cy*4)/4];if(c<1)return best}}
+  return best}
+// a door or window goes onto the wall nearest the view, on a stretch no other door or window already uses
+function wallSpot(sc,x,y,w){const ws=sc.items.filter(i=>i.kind==='wall'),ops=sc.items.filter(i=>i.kind==='door'||i.kind==='window');let best=null;
+  for(const wl of ws){const ex=wl.x2-wl.x1,ey=wl.y2-wl.y1,L=Math.hypot(ex,ey);if(L<w+1)continue;const ux=ex/L,uy=ey/L,u0=clamp((x-wl.x1)*ux+(y-wl.y1)*uy,w/2+.5,L-w/2-.5);
+    for(const du of [0,1,-1,2,-2,3,-3,4,-4,6,-6,8,-8]){const u=u0+du*(w/2+.75);if(u<w/2+.5||u>L-w/2-.5)continue;const px=wl.x1+ux*u,py=wl.y1+uy*u;
+      if(ops.some(o=>{const c=o.kind==='door'?rot(o.w/2,0,o.r||0):[0,0];return Math.hypot(o.x+c[0]-px,o.y+c[1]-py)<(o.w+w)/2+.3}))continue;
+      const d=Math.hypot(px-x,py-y);if(!best||d<best.d)best={d,px,py,ang:Math.atan2(ey,ex)/RAD};break}}
+  return best}
 function centerWorld(){const r=vb(),occ=occludedBottom();const [x,y]=toWorld(r.left+r.width/2,r.top+(r.height-occ)*.45);return inRoom(cur(),x,y)}
 function addItem(kind,opt={}){if(kind==='char'||kind==='cam'){if(S.space==='set')setSpace('shots',true)}else if(SET_ONLY.has(kind)&&S.space!=='set')setSpace('set',true);
   const sc=cur();if(!sc)return;pushHist();let [x,y]=centerWorld().map(v=>Math.round(v*4)/4);const n=sc.beats.length;let it={id:uid(),kind};
@@ -1553,20 +1611,19 @@ function addItem(kind,opt={}){if(kind==='char'||kind==='cam'){if(S.space==='set'
     let R=opt.rig;if(!R){const last=sc.rig[sc.rig.length-1];R={id:uid(),name:nextLetter(sc),color:CAM_COLORS[sc.rig.length%CAM_COLORS.length]};if(last)for(const k of ['body','mode','sq'])if(last[k]!==undefined)R[k]=last[k];sc.rig.push(R)}
     const ppl=inShot(sc).filter(i=>i.kind==='char'&&!poseAt(i,S.beat).out),who=ppl.find(i=>i.id===S.sel)||ppl[idx%Math.max(1,ppl.length)];
     let pose;if(who){const q=poseT(sc,who,S.beat),side=idx%2?-1:1,rb=roomBox(sc),furn=inShot(sc).filter(f=>f.kind==='furn'&&f.shape!=='rug'),taken=inShot(sc).filter(o=>isPosed(o)&&!poseAt(o,S.beat).out).map(o=>poseAt(o,S.beat));
-      const clear=(a,b)=>(!rb||(a>rb.x0-.4&&a<rb.x1+.4&&b>rb.y0-.4&&b<rb.y1+.4))&&taken.every(t=>Math.hypot(t.x-a,t.y-b)>=1.8)&&furn.every(f=>{const [lx,ly]=rot(a-f.x,b-f.y,-(f.r||0));return Math.abs(lx)>f.w/2+.7||Math.abs(ly)>f.h/2+.7});
+      const clear=(a,b)=>(!rb||(a>rb.x0-.4&&a<rb.x1+.4&&b>rb.y0-.4&&b<rb.y1+.4))&&taken.every(t=>Math.hypot(t.x-a,t.y-b)>=1.8)&&sc.items.every(w=>w.kind!=='wall'||segD(a,b,w.x1,w.y1,w.x2,w.y2)>1)&&furn.every(f=>{const [lx,ly]=rot(a-f.x,b-f.y,-(f.r||0));return Math.abs(lx)>f.w/2+.7||Math.abs(ly)>f.h/2+.7});
       let spot=null;const a0=side*Math.min(25,idx*20);search:for(const dist of [8,6.5,10,5])for(const da of [0,25,-25,50,-50,80,-80,120,-120,180]){const dd=dv(q.r+a0+side*da),a=q.x+dd[0]*dist,b=q.y+dd[1]*dist;if(clear(a,b)){spot=[Math.round(a*4)/4,Math.round(b*4)/4];break search}}
-      const dir=dv(q.r+a0),[cx,cy]=spot||freeSpot(sc,q.x+dir[0]*8,q.y+dir[1]*8);pose={x:cx,y:cy,r:0,f:50,aim:who.id,h:Math.round(eyeOf(q.ps||'stand')*4)/4}}
-    else{const [cx,cy]=freeSpot(sc,x,y+4);pose={x:cx,y:cy,r:0,f:35}}
+      const dir=dv(q.r+a0),[cx,cy]=spot||freeSpot(sc,q.x+dir[0]*8,q.y+dir[1]*8,1.8,{rad:.6});pose={x:cx,y:cy,r:0,f:50,aim:who.id,h:Math.round(eyeOf(q.ps||'stand')*4)/4}}
+    else{const [cx,cy]=freeSpot(sc,x,y+4,1.8,{rad:.6});pose={x:cx,y:cy,r:0,f:35}}
     it={...it,rig:R.id,name:R.name,color:R.color,shot:shotOf(sc).id,held:true,k:Array.from({length:n},()=>({...pose}))}}
-  if(kind!=='cam'&&kind!=='char')[x,y]=freeSpot(sc,x,y,1.6);
-  if(kind==='furn'){const d=FURN[opt.shape],others=sc.items.filter(f=>f.kind==='furn'&&f.shape!=='rug'),hits=(a,b)=>others.some(f=>Math.abs(f.x-a)<(f.w+d.w)/2&&Math.abs(f.y-b)<(f.h+d.h)/2);
-    if(opt.shape!=='rug'&&hits(x,y)){search:for(let r=1;r<=8;r++)for(let k=0;k<8;k++){const a=k*45*RAD,[cx,cy]=inRoom(sc,x+Math.cos(a)*r*1.5,y+Math.sin(a)*r*1.5);if(!hits(cx,cy)){x=Math.round(cx*4)/4;y=Math.round(cy*4)/4;break search}}}
+  if(kind!=='cam'&&kind!=='char'&&kind!=='furn'&&kind!=='window'&&kind!=='door'&&kind!=='wall')[x,y]=freeSpot(sc,x,y,1.6,{rad:kind==='frame'?1:.6});
+  if(kind==='furn'){const d=FURN[opt.shape];if(opt.shape!=='rug')[x,y]=freeSpot(sc,x,y,1.6,{w:d.w,h:d.h,rad:Math.min(d.w,d.h)/2});
     it={...it,shape:opt.shape,label:d.n,x,y,w:d.w,h:d.h,r:0}}
   else if(kind==='light'){const nl=sc.items.filter(i=>i.kind==='light').length+1;it={...it,type:opt.type||'point',name:`${opt.type==='broad'?'Broad':'Light'} ${nl}`,x,y,r:0,w:opt.type==='broad'?3:undefined,spread:40}}
   else if(kind==='frame'){it={...it,size:opt.size||8,type:opt.type||'diff',name:'',x,y,r:0}}
-  else if(kind==='wall'){it={...it,name:'',x1:x-3,y1:y,x2:x+3,y2:y,t:.45}}
-  else if(kind==='window'){it={...it,x,y,w:3,r:0}}
-  else if(kind==='door'){it={...it,x,y,w:2.6,r:0}}
+  else if(kind==='wall'){[x,y]=freeSpot(sc,x,y,1.6,{w:6,h:.5});it={...it,name:'',x1:x-3,y1:y,x2:x+3,y2:y,t:.45}}
+  else if(kind==='window'||kind==='door'){const w=kind==='window'?3:2.6,sp=wallSpot(sc,x,y,w);it={...it,x,y,w,r:0};
+    if(sp){it.r=sp.ang;if(kind==='door'){const c=rot(w/2,0,sp.ang);it.x=sp.px-c[0];it.y=sp.py-c[1]}else{it.x=sp.px;it.y=sp.py}}}
   else if(kind==='text'){it={...it,text:'Label',x,y,size:.55}}
   else if(kind==='img'){it={...it,...opt}}
   sc.items.push(it);S.sel=it.id;
@@ -1582,7 +1639,13 @@ svgEl.addEventListener('pointerdown',e=>{
   const sc=cur();if(!sc||S.busy)return;svgEl.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(S.playing){S.playing=false;S.t=null}
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];S.drag={type:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y),s0:S.view.s,mid:[(a.x+b.x)/2,(a.y+b.y)/2],w0:toWorld((a.x+b.x)/2,(a.y+b.y)/2)};return}
-  let hEl=e.target.closest('[data-handle]');const under=hEl&&hEl.classList.contains('hpad')?document.elementsFromPoint(e.clientX,e.clientY).map(el=>el.closest&&el.closest('#worldG [data-id]')).find(el=>el&&el.dataset.id!==S.sel):null;
+  let hEl=e.target.closest('[data-handle]');
+  // a handle of the selected piece wins even when something else is drawn over it
+  if(!hEl&&(S.sel||S.multi.length))hEl=document.elementsFromPoint(e.clientX,e.clientY).map(el=>el.closest&&el.closest('[data-handle]')).find(el=>el&&!el.classList.contains('hpad'))||null;
+  const flat=id=>{const i=sc.items.find(q=>q.id===id);return !i||i.kind==='wall'||i.kind==='img'||i.shape==='rug'};
+  // on a handle itself, or close to its centre, the handle wins over whatever else is under the finger
+  const core=hEl&&hEl.classList.contains('hpad')&&(()=>{const r=svgEl.getBoundingClientRect();return Math.hypot(e.clientX-r.left-+hEl.getAttribute('cx'),e.clientY-r.top-+hEl.getAttribute('cy'))<=(S.coarse?14:8)})();
+  const under=hEl&&hEl.classList.contains('hpad')&&!core?document.elementsFromPoint(e.clientX,e.clientY).map(el=>el.closest&&el.closest('#worldG [data-id]')).find(el=>el&&el.dataset.id!==S.sel&&!flat(el.dataset.id)):null;
   let self=null;if(hEl&&!under&&hEl.classList.contains('hpad')&&S.sel){const r=svgEl.getBoundingClientRect(),hx=+hEl.getAttribute('cx'),hy=+hEl.getAttribute('cy');if(Math.hypot(e.clientX-r.left-hx,e.clientY-r.top-hy)>(S.coarse?10:8))self=document.elementsFromPoint(e.clientX,e.clientY).map(el=>el.closest&&el.closest('#worldG [data-id]')).find(el=>el&&el.dataset.id===S.sel)||null}
   if(under||self)hEl=null;const gEl=under||self||e.target.closest('[data-id]');
   const [wx,wy]=toWorld(e.clientX,e.clientY);
@@ -1723,7 +1786,21 @@ function endPtr(e){
 }
 for(const ev of ['click','mousedown'])document.addEventListener(ev,e=>{if(performance.now()<(S.swallow||0)&&!svgEl.contains(e.target)&&S.swallowAt&&Math.hypot(e.clientX-S.swallowAt[0],e.clientY-S.swallowAt[1])<30){e.preventDefault();e.stopPropagation()}},true);
 svgEl.addEventListener('pointerup',endPtr);svgEl.addEventListener('pointercancel',endPtr);svgEl.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))endPtr(e)});
-svgEl.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY)},{passive:false});
+svgEl.addEventListener('wheel',e=>{e.preventDefault();if(!cur())return;const k=e.deltaMode===1?16:e.deltaMode===2?400:1,dx=e.deltaX*k,dy=e.deltaY*k;
+  // a pinch arrives as a wheel with ctrl held; a mouse wheel turns in whole notches (120) with no sideways part; anything else is two fingers on a trackpad
+  const notch=e.wheelDeltaY&&Math.abs(e.wheelDeltaY)%120===0&&!e.deltaX&&!e.wheelDeltaX;
+  if(e.ctrlKey)zoomAt(Math.exp(-dy*0.01),e.clientX,e.clientY);else if(notch||e.deltaMode===1&&!dx)zoomAt(Math.exp(-dy*0.0015),e.clientX,e.clientY);
+  else{S.view.x+=dx/S.view.s;S.view.y+=dy/S.view.s;render()}},{passive:false});
+// a slider changes only on a sideways drag: a vertical swipe that starts on one scrolls the panel and leaves the value where it was
+const SL={el:null};const slFire=(el,ch)=>{el.dispatchEvent(new Event('input',{bubbles:true}));if(ch)el.dispatchEvent(new Event('change',{bubbles:true}))};
+document.addEventListener('touchstart',e=>{const el=e.target.closest&&e.target.closest('input[type=range]');if(!el||e.touches.length>1){SL.el=null;return}const t=e.touches[0];Object.assign(SL,{el,v0:el.value,pend:null,x:t.clientX,y:t.clientY,mode:null})},{capture:true,passive:true});
+document.addEventListener('touchmove',e=>{if(!SL.el||SL.mode)return;const t=e.touches[0],dx=Math.abs(t.clientX-SL.x),dy=Math.abs(t.clientY-SL.y);if(Math.max(dx,dy)<6)return;
+  SL.mode=dx>=dy?'h':'v';if(SL.mode==='h'&&SL.pend!=null){SL.el.value=SL.pend;slFire(SL.el)}else SL.el.value=SL.v0},{capture:true,passive:true});
+const slGuard=e=>{if(!SL.el||e.target!==SL.el||!e.isTrusted||SL.mode==='h')return;if(SL.mode==null&&e.type==='input')SL.pend=SL.el.value;SL.el.value=SL.v0;e.stopImmediatePropagation()};
+document.addEventListener('input',slGuard,true);document.addEventListener('change',slGuard,true);
+document.addEventListener('touchend',()=>{const el=SL.el;if(!el)return;if(SL.mode==null&&SL.pend!=null&&SL.pend!==SL.v0){SL.mode='h';el.value=SL.pend;slFire(el,true)}else if(SL.mode==='v')el.value=SL.v0;setTimeout(()=>{if(SL.el===el)SL.el=null},400)},true);
+// Safari's trackpad pinch
+let gz=null;svgEl.addEventListener('gesturestart',e=>{e.preventDefault();gz=1});svgEl.addEventListener('gesturechange',e=>{e.preventDefault();if(gz==null)return;zoomAt(e.scale/gz,e.clientX,e.clientY);gz=e.scale});svgEl.addEventListener('gestureend',e=>{e.preventDefault();gz=null});
 function snapToWall(sc,it){let best=null;
   for(const w of sc.items){if(w.kind!=='wall')continue;const ex=w.x2-w.x1,ey=w.y2-w.y1,L2=ex*ex+ey*ey;if(L2<.01)continue;
     let cx=it.x,cy=it.y;if(it.kind==='door'){const c=rot(it.w/2,0,it.r||0);cx+=c[0];cy+=c[1]}
@@ -1738,11 +1815,11 @@ function snapToWall(sc,it){let best=null;
 // each entry is a whole-scene snapshot plus the shot and beat where the change was made, so undo and redo take you there
 function pushHist(){const sc=cur();if(!sc)return;tagLoose(sc);pushRaw(JSON.stringify(sc))}
 function pushRaw(str,keepRedo){if(!str)return;S.lastNudge=null;const h=S.hist.get(S.curId)||[];h.push({s:str,shot:S.shotId,beat:S.beat});if(h.length>60)h.shift();S.hist.set(S.curId,h);if(!keepRedo){S.redo.set(S.curId,[]);const rb=$('#redoBtn');if(rb)rb.disabled=true}}
-function diffLabel(a,b){const nm=i=>i.name||i.label||FURN[i.shape]?.n||{wall:'a wall',window:'a window',door:'a door',frame:'a frame',light:'a light',text:'a label',img:'the underlay'}[i.kind]||i.kind;
+function diffLabel(a,b,o={}){const nm=i=>i.name||i.label||FURN[i.shape]?.n||{wall:'a wall',window:'a window',door:'a door',frame:'a frame',light:'a light',text:'a label',img:'the underlay'}[i.kind]||i.kind;
   const list=x=>{const u=[...new Set(x)];return u.length>2?`${u.slice(0,2).join(', ')} +${u.length-2}`:u.join(' and ')};
   const A=new Map([...(a.items||[]),...(a.stash||[])].map(i=>[i.id,i])),B=new Map([...(b.items||[]),...(b.stash||[])].map(i=>[i.id,i])),ch=[],ad=[],rm=[];
   for(const [id,i] of B){const o=A.get(id);if(!o)ad.push(nm(i));else if(JSON.stringify(o)!==JSON.stringify(i))ch.push(nm(i))}for(const [id,i] of A)if(!B.has(id))rm.push(nm(i));
-  const parts=[];if(ch.length)parts.push(list(ch));if(ad.length)parts.push('brought back '+list(ad));if(rm.length)parts.push('removed '+list(rm));
+  const parts=[];if(ch.length)parts.push(list(ch));if(ad.length)parts.push((o.add||'brought back')+' '+list(ad));if(rm.length)parts.push('removed '+list(rm));
   const nb=x=>(x.shots||[]).map(z=>(z.beats||[]).length).join();if((a.shots||[]).length===(b.shots||[]).length&&nb(a)!==nb(b))return 'beat '+(nb(a)>nb(b)?'added':'removed');
   if((a.shots||[]).length!==(b.shots||[]).length)parts.push('shots');else if(JSON.stringify(a.shots)!==JSON.stringify(b.shots))parts.push('shot order or beats');
   if(a.name!==b.name||a.notes!==b.notes||a.sensor!==b.sensor||JSON.stringify(a.layerState)!==JSON.stringify(b.layerState)||JSON.stringify(a.cast)!==JSON.stringify(b.cast)||JSON.stringify(a.rig)!==JSON.stringify(b.rig)||a.ar!==b.ar)parts.push('location settings');if(JSON.stringify(a.groups)!==JSON.stringify(b.groups)||JSON.stringify(a.locs)!==JSON.stringify(b.locs))parts.push('scenes');
@@ -1807,7 +1884,7 @@ function flushAll(){flushUsage();
 async function flush(id){
   let sc=S.scenes.get(id);if(!sc){S.pending.delete(id);return}
   if(S.mode==='local'){try{const raw=localStorage.getItem('shotplans:'+id);if(raw){const rd=JSON.parse(raw);if(remoteChanged(id,rd))takeRemote(id,rd)}sc=S.scenes.get(id);
-      const o=strip(sc);markSynced(id,o);localStorage.setItem('shotplans:'+id,JSON.stringify(o));const ids=new Set(JSON.parse(localStorage.getItem('shotplans:index')||'[]'));ids.add(id);localStorage.setItem('shotplans:index',JSON.stringify([...ids]))}catch(e){}S.pending.delete(id);return}
+      const o=strip(sc);markSynced(id,o);localStorage.setItem('shotplans:'+id,JSON.stringify(o));const ids=new Set(JSON.parse(localStorage.getItem('shotplans:index')||'[]'));ids.add(id);localStorage.setItem('shotplans:index',JSON.stringify([...ids]))}catch(e){if(/quota/i.test(String(e&&(e.name+' '+e.message)))&&!S.fullWarned){S.fullWarned=1;toast('Couldn’t save: this browser’s storage for plans is full. Save plan files from Share, then delete productions you’re done with.')}}S.pending.delete(id);return}
   if(!S.db){S.pending.delete(id);return}
   if(S.inflight.has(id)){S.again.add(id);return}
   S.inflight.add(id);const gen=S.gen.get(id)||0;let ok=false;
@@ -1851,7 +1928,7 @@ function goShot(i){const sc=cur();if(!sc||i<0||i>=sc.shots.length)return;remembe
 function lastPos(id){try{const m=JSON.parse(localStorage.getItem('shotplans:pos')||'{}')[id];if(m){S.shotId=m.shot||null;S.beat=m.beat||0}}catch(e){}}
 function rememberPos(){const sc=cur();if(!sc)return;(S.beatAt=S.beatAt||{})[shotOf(sc).id]=S.beat;try{const m=JSON.parse(localStorage.getItem('shotplans:pos')||'{}');m[sc.id]={shot:shotOf(sc).id,beat:S.beat};localStorage.setItem('shotplans:pos',JSON.stringify(m))}catch(e){}}
 function setScene(id){S.curId=id;S.shotId=null;S.beat=0;S.sel=null;S.t=null;S.playing=false;S.space=spaceFor(id);lastPos(id);try{localStorage.setItem('shotplans:last',id)}catch(e){}renderAll();fit()}
-function startLocal(){S.mode='local';try{const ids=JSON.parse(localStorage.getItem('shotplans:index')||'[]');for(const id of ids){if(!ID_OK.test(id))continue;try{const raw=localStorage.getItem('shotplans:'+id);if(raw){const o=JSON.parse(raw);markSynced(id,o);S.scenes.set(id,normalize({...clone(o),id}))}}catch(e){}}}catch(e){}pickInitial();renderAll()}
+function startLocal(){S.mode='local';try{const ids=JSON.parse(localStorage.getItem('shotplans:index')||'[]');for(const id of ids){if(!ID_OK.test(id))continue;try{const raw=localStorage.getItem('shotplans:'+id);if(raw){const o=JSON.parse(raw);markSynced(id,o);S.scenes.set(id,normalize({...clone(o),id}))}}catch(e){}}}catch(e){}pickInitial();renderAll();moveLocalPhotos()}
 async function init(){
   renderAll();
   const timer=setTimeout(()=>{if(S.mode==='loading')startLocal()},10000);
@@ -1879,15 +1956,25 @@ async function init(){
 }
 
 /* ---------- sheets ---------- */
+// a menu that opens a part of the panel brings it into view and marks it
+function revealPanel(){const desk=matchMedia(DESK).matches,box=desk?$('#insp-d'):$('#insp-m');if(!box||box.hidden)return;if(!desk){S.drawerFor=S.sel||'insp';drawer('full',true)}
+  requestAnimationFrame(()=>{const f=box.querySelector('.insp input,.insp textarea,.insp select')||box.querySelector('input,textarea');const sec=f&&(f.closest('.fld,.row,label')||f);if(!sec)return;sec.scrollIntoView({block:'start',behavior:'smooth'});sec.classList.remove('flash');void sec.offsetWidth;sec.classList.add('flash')})}
 function placeSheet(s){s.style.cssText='';const a=S.lastTap;if(!matchMedia(DESK).matches||!a||!a.el.isConnected||performance.now()-a.t>700)return;const r=a.el.getBoundingClientRect(),W=innerWidth,H=innerHeight;if(!r.width)return;
   s.style.transform='none';if(r.left+r.width/2<W/2){s.style.left=Math.max(8,Math.min(r.left,W-528))+'px';s.style.right='auto'}else{s.style.left='auto';s.style.right=Math.max(8,W-r.right)+'px'}
-  if(r.top<H/2){s.style.top=(r.bottom+6)+'px';s.style.bottom='auto';s.style.maxHeight=Math.max(200,H-r.bottom-18)+'px'}else{s.style.bottom=(H-r.top+6)+'px';s.style.maxHeight=Math.max(200,r.top-18)+'px'}}
+  if(r.top<H/2){s.style.top=Math.max(8,r.bottom+6)+'px';s.style.bottom='auto';s.style.maxHeight=Math.max(200,H-Math.max(8,r.bottom+6)-12)+'px'}else{s.style.bottom=(H-r.top+6)+'px';s.style.maxHeight=Math.max(200,r.top-18)+'px'}}
+// after any change in size: keep the sheet inside what's visible above the keyboard, and pin it to the top while typing on a touch screen
+function fitSheet(){const s=$('#sheet');if(!s||s.hidden)return;const t=LM.typing&&s.contains(LM.typing)&&LM.kb>0;s.classList.toggle('kbtop',!!t);if(t)return;
+  const r=s.getBoundingClientRect(),lim=innerHeight-LM.kb-8;
+  // a menu opened upward from a button stays above that button: it gets shorter rather than sliding over it
+  if(r.top<8&&s.style.bottom&&s.style.bottom!=='auto'&&!LM.kb){s.style.maxHeight=Math.max(160,parseFloat(getComputedStyle(s).maxHeight)-(8-r.top))+'px';return}
+  if(r.top<8){s.style.top='8px';s.style.bottom='auto';s.style.transform=matchMedia(DESK).matches&&s.style.left?'none':'';s.style.maxHeight=(lim-8)+'px'}
+  else if(r.bottom>lim+1){const h=Math.max(160,lim-r.top);if(h<r.height){s.style.maxHeight=h+'px';if(lim-r.top<160){s.style.top=Math.max(8,lim-160)+'px';s.style.bottom='auto'}}}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,[role="button"]');if(b&&!b.closest('#sheet'))S.lastTap={el:b,t:performance.now()}},true);
-function openSheet(html,onClick){const s=$('#sheet'),bg=$('#sheet-bg');if(s.hidden){s._ret=document.activeElement;placeSheet(s)}s.innerHTML=html+(/>Done<|class="acts"/.test(html)?'':`<button class="btn ghost sheet-x" data-x>Done</button>`);s.hidden=false;bg.hidden=false;s.onclick=e=>{if(e.target.closest('[data-x]')){closeSheet();return}onClick&&onClick(e)};bg.onclick=closeSheet;
+function openSheet(html,onClick){const s=$('#sheet'),bg=$('#sheet-bg');if(s.hidden){s._ret=document.activeElement;placeSheet(s)}s.innerHTML=(/>Done<|class="acts"/.test(html)?'':`<button class="btn ghost sheet-x" data-x>Done</button>`)+html;s.hidden=false;bg.hidden=false;s.scrollTop=0;requestAnimationFrame(()=>{if(!LM.typing||!s.contains(LM.typing))s.scrollTop=0;fitSheet()});s.onclick=e=>{if(e.target.closest('[data-x]')){closeSheet();return}onClick&&onClick(e)};bg.onclick=closeSheet;
   const h=s.querySelector('h3');if(h){h.id='sheet-h';s.setAttribute('aria-labelledby','sheet-h')}else s.removeAttribute('aria-labelledby');
   s.onkeydown=e=>{if(e.key!=='Tab')return;const f=[...s.querySelectorAll('button:not([disabled]),input,select,textarea,[tabindex="0"]')];if(!f.length)return;const a=f[0],z=f[f.length-1];
     if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}};
-  const f=s.querySelector(S.coarse?'button':'input,button');f&&f.focus({preventScroll:true})}
+  const f=S.coarse?s.querySelector('button:not(.sheet-x)'):s.querySelector('input')||s.querySelector('button:not(.sheet-x)');(f||s.querySelector('button'))?.focus({preventScroll:true})}
 function closeSheet(){const s=$('#sheet');if(s.hidden)return;s.hidden=true;$('#sheet-bg').hidden=true;s.onclick=null;const r=s._ret;s._ret=null;if(r&&r.isConnected&&r!==document.body)try{r.focus({preventScroll:true})}catch(e){}}
 function iconFor(shape){const d=FURN[shape];const w=d.w,h=d.h,s=Math.min(40/w,26/h);return `<svg viewBox="${-22} ${-15} 44 30"><g transform="scale(${s})" style="--x:1">${furnShape({w,h,shape}).replace(/vector-effect="non-scaling-stroke"/g,'vector-effect="non-scaling-stroke"')}</g></svg>`}
 function sceneSheet(){
@@ -1897,7 +1984,7 @@ function sceneSheet(){
   h+=`<h3>New</h3><div class="list"><button class="item" data-do="newroom">Blank room…</button><button class="item" data-do="example">Example: sofa interview</button><button class="item" data-do="import">Import plan file…</button><button class="item" data-do="paste">Paste overhead…<span class="sub">a plan copied from here or sent back by an AI</span></button></div>`;
   openSheet(h,e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.scene){closeSheet();setScene(b.dataset.scene)}
-    else if(b.dataset.do==='settings'){closeSheet();S.sel=null;S.sceneInsp=true;renderInsp()}
+    else if(b.dataset.do==='settings'){closeSheet();S.sel=null;S.sceneInsp=true;renderInsp();revealPanel()}
     else if(b.dataset.do==='dupscene'){const sc=cur();if(!sc)return;const n=normalize(clone(sc));n.id=uid();n.name=sc.name+' copy';n.order=(sc.order??0)+.5;S.scenes.set(n.id,n);closeSheet();setScene(n.id);save(0)}
     else if(b.dataset.do==='delscene'){confirmSheet(`Delete “${esc(cur()?.name)}”?`,'This removes the production with its locations, scenes and shots for everyone who can open this page.','Delete',async()=>{const id=S.curId;S.curId=null;await removeScene(id);pickInitial();renderAll();fit()})}
     else if(b.dataset.do==='newroom')newRoomSheet();else if(b.dataset.do==='example'){closeSheet();openExample()}else if(b.dataset.do==='import'){closeSheet();importJSON()}else if(b.dataset.do==='paste'){closeSheet();pasteOverhead()}});
@@ -1911,9 +1998,9 @@ function beatSheet(){const sc=cur();if(!sc)return;const i=S.beat,n=sc.beats.leng
 function shotNameSheet(){const sc=cur();if(!sc)return;const sh=shotOf(sc),i=sc.shots.indexOf(sh);nameSheet(`Shot ${shotCode(sc,sh)}`,sh.name,`Name shot ${shotCode(sc,sh)}`,v=>{sh.name=v.trim()?v:'';renderBeats();saveSoon()},[],()=>{})}
 function confirmSheet(title,body,label,fn){openSheet(`<h3>${title}</h3><p class="hint" style="padding:0 16px">${body}</p><div class="acts"><button class="btn" data-c="0">Cancel</button><button class="btn primary" data-c="1">${label}</button></div>`,e=>{const b=e.target.closest('[data-c]');if(!b)return;closeSheet();if(b.dataset.c==='1')fn()})}
 function newRoomSheet(){
-  openSheet(`<h3>Blank room</h3><form id="nrf"><div class="insp" style="padding:0"><div class="row"><label>Name<input type="text" id="nr-name" value="New location"></label></div><div class="row"><label>Width ft<input type="number" id="nr-w" value="14" step="0.5" min="4"></label><label>Depth ft<input type="number" id="nr-d" value="16" step="0.5" min="4"></label></div></div></form><div class="acts"><button class="btn" data-c="0">Cancel</button><button class="btn primary" data-c="1">Create</button></div>`,e=>{
+  openSheet(`<h3>Blank room</h3><form id="nrf"><div class="insp" style="padding:0"><div class="row"><label>Name<input type="text" id="nr-name" value="New location"></label></div><div class="row"><label>Width ft<input type="number" id="nr-w" value="14" step="0.5" min="4" max="500"></label><label>Depth ft<input type="number" id="nr-d" value="16" step="0.5" min="4" max="500"></label></div></div></form><div class="acts"><button class="btn" data-c="0">Cancel</button><button class="btn primary" data-c="1">Create</button></div>`,e=>{
     const b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c==='0'){closeSheet();return}
-    const W=+$('#nr-w').value||14,D=+$('#nr-d').value||16,id=uid();
+    const W=clamp(Math.abs(+$('#nr-w').value)||14,4,500),D=clamp(Math.abs(+$('#nr-d').value)||16,4,500),id=uid();
     const sc=normalize({id,name:$('#nr-name').value||'New location',order:Date.now()/1e12+S.scenes.size,sensor:'ff',beats:[{id:uid(),name:''}],items:[
       {id:uid(),kind:'wall',name:'',x1:0,y1:0,x2:W,y2:0,t:.45},{id:uid(),kind:'wall',name:'',x1:W,y1:0,x2:W,y2:D,t:.45},{id:uid(),kind:'wall',name:'',x1:W,y1:D,x2:0,y2:D,t:.45},{id:uid(),kind:'wall',name:'',x1:0,y1:D,x2:0,y2:0,t:.45}]});
     S.scenes.set(id,sc);closeSheet();setScene(id);save(0)});
@@ -1941,12 +2028,13 @@ async function exifF35(file){try{const b=new DataView(await file.slice(0,262144)
 // horizontal angle of view of a photo from its 35mm-equivalent focal length (equivalence is by the diagonal)
 const phoneHF=(f35,ar)=>2*Math.atan(43.27*ar/Math.sqrt(1+ar*ar)/(2*f35))/RAD;
 function pickScoutPhoto(cam){
-  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  const inp=fileInput();inp.type='file';inp.accept='image/*';
   inp.onchange=async()=>{const file=inp.files[0];if(!file)return;toast('Adding photo…');
     try{const f35=await exifF35(file),url=URL.createObjectURL(file),img=new Image();await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url});
       const ar=img.naturalWidth/img.naturalHeight,k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);
       cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);const data=cv.toDataURL('image/jpeg',.82);
       let src=data,asset;if(S.assets){const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.82));const res=await S.assets.upload(blob);src=res.url;asset=res.id}
+      else if(S.mode==='local'){try{const k='p'+uid();await LF.put(k,data);src='local:'+k}catch(e){}}
       const sc=cur();if(!sc||!sc.items.includes(cam))return;S.phData.set(src,data);
       const p=poseT(sc,cam,S.beat),fi=frameInfo(sc,cam,S.beat,320,{lite:true,nophoto:true});
       // a phone photo carries its lens; a frame grab from a viewfinder app is assumed to be framed for this camera and lens
@@ -1957,10 +2045,9 @@ function pickScoutPhoto(cam){
   inp.click();
 }
 // exports draw frames as images, which can't load URLs: inline every scout photo first
-async function inlinePhotos(sc){for(const it of sc.items){if(it.kind!=='cam'||!it.photos)continue;for(const ph of Object.values(it.photos)){if(S.phData.has(ph.src)||ph.src.startsWith('data:'))continue;
-  try{const bl=await (await fetch(ph.src)).blob();S.phData.set(ph.src,await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(bl)}))}catch(err){}}}}
+async function inlinePhotos(sc){for(const it of sc.items){if(it.kind!=='cam'||!it.photos)continue;for(const ph of Object.values(it.photos))if(!ph.src.startsWith('data:'))await phData(ph.src)}}
 function pickUnderlay(){
-  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  const inp=fileInput();inp.type='file';inp.accept='image/*';
   inp.onchange=async()=>{const f=inp.files[0];if(!f||!S.assets)return;toast('Uploading…');
     try{const url=URL.createObjectURL(f);const img=new Image();await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url});
       const res=await S.assets.upload(f);const [x,y]=centerWorld();const w=14;addItem('img',{asset:res.id,src:res.url,x,y,w,h:w*img.naturalHeight/img.naturalWidth,r:0,opacity:.5});
@@ -1994,10 +2081,10 @@ function layersSheet(){
 // where a cast member stood last: the nearest earlier shot they were in (its last beat), else any shot
 function landingPose(sc,cid){const cs=shotOf(sc),idx=sc.shots.indexOf(cs);
   const order=[...sc.shots.slice(0,idx).reverse(),...sc.shots.slice(idx+1)];
-  for(const sh of order){const it=sc.items.find(i=>i.kind==='char'&&i.cast===cid&&i.shot===sh.id);if(it){const q=[...it.k].reverse().find(q=>!q.out)||it.k[it.k.length-1];const [x,y]=freeSpot(sc,q.x,q.y,1.2);return {x,y,r:q.r,...(q.ps?{ps:q.ps}:{})}}}
+  for(const sh of order){const it=sc.items.find(i=>i.kind==='char'&&i.cast===cid&&i.shot===sh.id);if(it){const q=[...it.k].reverse().find(q=>!q.out)||it.k[it.k.length-1];const [x,y]=freeSpot(sc,q.x,q.y,1.2,{posedOnly:true});return {x,y,r:q.r,...(q.ps?{ps:q.ps}:{})}}}
   const other=inShot(sc).find(i=>i.kind==='char'&&i.cast!==cid&&!poseAt(i,S.beat).out);
-  if(other){const q=poseAt(other,S.beat),d=dv(q.r),[x,y]=freeSpot(sc,q.x+d[0]*6,q.y+d[1]*6);return {x,y,r:bearing(q.x-x,q.y-y)}}
-  const [x,y]=freeSpot(sc,...centerWorld().map(v=>Math.round(v*4)/4));return {x,y,r:180}}
+  if(other){const q=poseAt(other,S.beat),d=dv(q.r),[x,y]=freeSpot(sc,q.x+d[0]*6,q.y+d[1]*6,1.8,{rad:.5,sight:true});return {x,y,r:bearing(q.x-x,q.y-y)}}
+  const [x,y]=freeSpot(sc,...centerWorld().map(v=>Math.round(v*4)/4),1.8,{rad:.5,sight:true});return {x,y,r:180}}
 function placeCast(cid){const sc=cur();const c=sc.cast.find(x=>x.id===cid);if(!c)return;addItem('char',{cast:c,pose:landingPose(sc,cid)})}
 // the same person (or camera) in other shots: where they stood at the old spot they move to the new one; elsewhere they shift by the same amount
 function applySheet(it){const sc=cur();if(!sc)return;const key=it.kind==='char'?'cast':'rig',lm=S.lastMove&&S.lastMove.id===it.id?S.lastMove:null,to=clone(poseAt(it,S.beat));
@@ -2105,10 +2192,11 @@ function rigSheet(){
 }
 function castSheet(){
   const sc=cur();if(!sc)return;const here=new Set(inShot(sc).filter(i=>i.kind==='char').map(i=>i.cast));const shotN=shotCode(sc,shotOf(sc));
-  let h=`<h3>Talent · ${esc(sc.name)}</h3><div class="list">`;
-  h+=sc.cast.map(c=>`<div class="item" style="cursor:default;flex-wrap:wrap"><span style="width:14px;height:14px;border-radius:50%;background:${c.color};flex:0 0 14px"></span><span>${esc(c.name)}</span><span style="margin-left:auto;display:flex;gap:6px;align-items:center">${here.has(c.id)?`<button class="btn" data-pick="${c.id}">Select</button><button class="btn" data-unshot="${c.id}">Remove from shot ${shotN}</button>`:`<button class="btn" data-place="${c.id}">Place in shot ${shotN}</button>`}<button class="btn ghost" data-uncast="${c.id}" aria-label="Remove ${esc(c.name)} from the cast" style="color:var(--danger)">✕</button></span></div>`).join('')||`<p class="hint" style="padding:0 16px">No one in the cast yet.</p>`;
-  h+=`</div><h3>Add talent</h3><form id="castf" style="flex-direction:row;align-items:center"><input type="text" id="cast-name" placeholder="Name" aria-label="New talent name" style="flex:1"><button class="btn primary" type="submit">Add and place</button></form>
+  let h=`<h3>Add talent</h3><form id="castf" style="flex-direction:row;align-items:center"><input type="text" id="cast-name" placeholder="Name" aria-label="New talent name" autocomplete="off" enterkeyhint="done" style="flex:1"><button class="btn primary" type="submit">Add and place</button></form>
   <p class="hint" style="padding:6px 16px 0">People keep their name and color across every shot in this production. Placing someone puts them where they were in the nearest earlier shot.</p>`;
+  if(sc.cast.length)h+=`<h3>Talent · ${esc(sc.name)}</h3><div class="list">`;
+  h+=sc.cast.map(c=>`<div class="item" style="cursor:default;flex-wrap:wrap"><span style="width:14px;height:14px;border-radius:50%;background:${c.color};flex:0 0 14px"></span><span>${esc(c.name)}</span><span style="margin-left:auto;display:flex;gap:6px;align-items:center">${here.has(c.id)?`<button class="btn" data-pick="${c.id}">Select</button><button class="btn" data-unshot="${c.id}">Remove from shot ${shotN}</button>`:`<button class="btn" data-place="${c.id}">Place in shot ${shotN}</button>`}<button class="btn ghost" data-uncast="${c.id}" aria-label="Remove ${esc(c.name)} from the cast" style="color:var(--danger)">✕</button></span></div>`).join('')||`<p class="hint" style="padding:0 16px">No one in the cast yet.</p>`;
+  if(sc.cast.length)h+=`</div>`;
   openSheet(h,e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.place){closeSheet();placeCast(b.dataset.place)}
     else if(b.dataset.pick){const it=inShot(sc).find(i=>i.kind==='char'&&i.cast===b.dataset.pick);closeSheet();if(it){S.sel=it.id;S.multi=[];S.sceneInsp=false;renderAll()}}
@@ -2119,7 +2207,7 @@ function castSheet(){
         if(gone.has(S.sel))S.sel=null;S.multi=S.multi.filter(id=>!gone.has(id));renderAll();save()})}});
   $('#cast-name').focus({preventScroll:true});
   $('#castf').addEventListener('submit',e=>{e.preventDefault();const nm=$('#cast-name').value.trim()||nextName(sc,{kind:'char'});
-    const c={id:uid(),name:nm,color:CHAR_COLORS[sc.cast.length%CHAR_COLORS.length]};pushHist();sc.cast.push(c);closeSheet();placeCast(c.id)});
+    const c={id:uid(),name:nm,color:CHAR_COLORS[sc.cast.length%CHAR_COLORS.length]};pushHist();sc.cast.push(c);$('#cast-name').blur();closeSheet();placeCast(c.id)});
 }
 // one shot per beat: each new shot keeps the people and cameras where they were in that beat
 function splitShot(sc,cs){const i=sc.shots.indexOf(cs),beats=clone(cs.beats),src=sc.items.filter(it=>isPosed(it)&&it.shot===cs.id),add=[],nsh=[];const ks=new Map(src.map(it=>[it.id,clone(it.k)]));
@@ -2348,7 +2436,7 @@ function importListSheet(){const sc=cur();if(!sc)return;used('list.import');
     <div class="form"><textarea id="listPaste" rows="6" placeholder="Paste rows here" style="font-size:14px"></textarea></div><div id="listPrev"></div>
     <div class="acts"><button class="btn" data-c="file">Choose a .csv…</button><button class="btn" data-c="cancel">Cancel</button><button class="btn primary" data-c="go" disabled>Import</button></div>`,e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
     if(c==='cancel')return closeSheet();
-    if(c==='file'){const inp=document.createElement('input');inp.type='file';inp.accept='.csv,.tsv,.txt,text/csv,text/tab-separated-values';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;if(f.size>3e6){toast('That file is too big for a shot list');return}ta.value=await f.text();show()};inp.click();return}
+    if(c==='file'){const inp=fileInput();inp.type='file';inp.accept='.csv,.tsv,.txt,text/csv,text/tab-separated-values';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;if(f.size>3e6){toast('That file is too big for a shot list');return}ta.value=await f.text();show()};inp.click();return}
     if(c==='go'&&parsed){pushHist();shotOf(sc);const r=applyShotList(sc,parsed,null);closeSheet();
       if(!sc.shots.some(x=>x.id===S.shotId)){S.shotId=sc.shots[0].id;S.beat=0}renderAll();save();
       toast(`${r.addS} shot${r.addS===1?'':'s'} added${r.updS?`, ${r.updS} updated`:''}${r.addG?` in ${r.addG} new scene${r.addG===1?'':'s'}`:''}. Undo takes it back.`)}});
@@ -2375,9 +2463,12 @@ function exportListCSV(sc){if(!sc)return;used('list.csv');const q=c=>{c=String(c
 /* ---------- plan files ---------- */
 async function saveFile(filename,blob){
   if(S.downloads){try{await S.downloads.save({filename,data:blob});toast(`Saved ${filename}`)}catch(err){if(err?.code!=='declined')toast('Could not save: '+(err?.code||'error'))}return}
-  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return} // standalone copy, outside claude.ai
+  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast(`Downloaded ${filename}`);return} // standalone copy, outside claude.ai
   toast('Downloads are not available in this view')}
-function exportJSON(){const sc=cur();if(!sc)return;const doc={app:'Overheads',schemaVersion:SCHEMA_VERSION,exportedAt:new Date().toISOString(),scene:strip(sc)};
+async function exportJSON(){const sc=cur();if(!sc)return;const doc={app:'Overheads',schemaVersion:SCHEMA_VERSION,exportedAt:new Date().toISOString(),scene:strip(sc)};
+  // the file carries its scout photos when they live only in this browser
+  for(const it of doc.scene.items){if(it.kind!=='cam'||!it.photos)continue;for(const ph of Object.values(it.photos))if(ph.src.startsWith('local:')){const v=await phData(ph.src);if(v)ph.src=v;else delete ph.src}
+    for(const [k,ph] of Object.entries(it.photos))if(!ph.src)delete it.photos[k]}
   saveFile(`${(sc.name.replace(/[^\p{L}\p{N}\- ]+/gu,'').trim()||'plan')}.shotplan.json`,new Blob([JSON.stringify(doc,null,1)],{type:'application/json'}))}
 function addScenes(list,label){let last=null;for(const raw of list){if(!raw||typeof raw!=='object')continue;const id=uid();const n=normalize({...clone(raw),id});
     if([...S.scenes.values()].some(x=>x.name===n.name))n.name+=` (${label})`;n.order=Date.now()/1e12+S.scenes.size;S.scenes.set(id,n);S.pending.add(id);flush(id);last=id}
@@ -2418,12 +2509,12 @@ function pasteOverhead(){const sc=cur();used('share.paste');let got=null;
   const show=()=>{const r=readOverhead(ta.value);got=r.list?r:null;btns.forEach(b=>b.disabled=!got);if(!ta.value.trim()){prev.innerHTML='';return}
     if(!got){prev.innerHTML=`<p class="hint" style="padding:0 16px;color:var(--danger)">${esc(r.err)}</p>`;return}
     const n=normalize({...clone(got.list[0]),id:'preview'}),items=allItems(n),cnt=k=>items.filter(i=>i.kind===k).length;
-    let what='';if(sc){try{what=diffLabel(JSON.parse(JSON.stringify(sc)),JSON.parse(JSON.stringify(n)))}catch(e){}}
+    let what='';if(sc){try{what=diffLabel(JSON.parse(JSON.stringify(normalize({...clone(sc),id:'preview'}))),JSON.parse(JSON.stringify(n)),{add:'added'})}catch(e){}}
     prev.innerHTML=`<p class="hint" style="padding:0 16px">${esc(n.name)} · ${n.groups.length} scene${n.groups.length===1?'':'s'}, ${n.shots.length} shot${n.shots.length===1?'':'s'}, ${n.cast.length} talent, ${n.rig.length} camera${n.rig.length===1?'':'s'}${got.list.length>1?` · ${got.list.length} productions; only the first can replace this one`:''}${sc?`<br>Replace puts it in place of ${esc(sc.name)}${what?`; changed: ${esc(what)}`:''}. Undo takes it back.`:''}</p>`};
   ta.addEventListener('input',show);ta.addEventListener('paste',()=>setTimeout(show,0))}
-function importJSON(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
-  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;if(f.size>5e6){toast('That file is too big for a plan (over 5 MB)');return}try{const d=JSON.parse(await f.text());const list=(Array.isArray(d)?d:d.scenes?d.scenes:d.scene?[d.scene]:[d]).slice(0,20);
-      if(!list.some(x=>x&&(x.items||x.shots||x.beats)))throw new Error('no plan in that file');const id=addScenes(list,'imported');toast(id?'Plan imported as a new production':'Nothing to import')}
+function importJSON(){const inp=fileInput();inp.type='file';inp.accept='.json,application/json';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;if(f.size>60e6){toast('That file is too big for a plan (over 60 MB)');return}try{const d=JSON.parse(await f.text());const list=(Array.isArray(d)?d:d.scenes?d.scenes:d.scene?[d.scene]:[d]).slice(0,20);
+      if(!list.some(x=>x&&(x.items||x.shots||x.beats)))throw new Error('no plan in that file');const id=addScenes(list,'imported');moveLocalPhotos();toast(id?'Plan imported as a new production':'Nothing to import')}
     catch(err){toast('Could not read that file: '+(err.message||'error'))}};inp.click()}
 // a two-person interview: seated, then she stands and steps forward; A locked on her, B a locked wide
 const EXAMPLE={name:'Example: sofa interview',sensor:'ff',notes:'An example to play with. Tap a beat chip to see the frames change; the faint figure is her in the other beat.',
@@ -2454,7 +2545,8 @@ function planSVGString(sc,b,Wp,Hp,o={}){
 function rasterize(svg,W,H,scale=2){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=W*scale;c.height=H*scale;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);res(c)};img.onerror=rej;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
 function actionBox(sc){const all=bbox(sc),P=1.4,full={x0:all.x0-P,y0:all.y0-P,x1:all.x1+P,y1:all.y1+P},pts=[];for(const it of inShot(sc)){if(!isPosed(it))continue;for(const q of it.k)if(!q.out)pts.push([q.x,q.y])}if(pts.length<2)return full;
   const m=4.5,b={x0:Math.max(full.x0,Math.min(...pts.map(q=>q[0]))-m),y0:Math.max(full.y0,Math.min(...pts.map(q=>q[1]))-m),x1:Math.min(full.x1,Math.max(...pts.map(q=>q[0]))+m),y1:Math.min(full.y1,Math.max(...pts.map(q=>q[1]))+m)};
-  return (b.x1-b.x0)*(b.y1-b.y0)>(full.x1-full.x0)*(full.y1-full.y0)*.7?full:b}
+  if((b.x1-b.x0)*(b.y1-b.y0)>(full.x1-full.x0)*(full.y1-full.y0)*.5)return full;
+  const near=4;if(b.x0-full.x0<near)b.x0=full.x0;if(full.x1-b.x1<near)b.x1=full.x1;if(b.y0-full.y0<near)b.y0=full.y0;if(full.y1-b.y1<near)b.y1=full.y1;return b}
 async function beatPage(sc,b){
   // composite: 1600x1000 canvas, plan left, frames right, header
   const W=1600,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
@@ -2487,7 +2579,7 @@ async function exportPDF(only){
     // 2. overview: every setup on one plan
     // one overview per location: every setup there, on the set of its first scene with cameras
     if(!onlyId)for(const L of sc.locs){const shs=sc.shots.filter(sh=>locOf(sc,grpOf(sc,sh)).id===L.id&&sc.items.some(i=>i.kind==='cam'&&i.shot===sh.id));if(!shs.length)continue;
-      S.shotId=shs[0].id;shotOf(sc);newPage();txt(clean(sc.locs.length>1?`${L.name} · every setup`:`${sc.name} · every setup`),M,M+12,14,ink,true);txt(`Camera labels: shot and camera (2B·A), lens (first beat). Lights and frames as placed for ${clean(sceneTitle(sc,grpOf(sc,shs[0])))}.`,M,M+28,9,ink2);
+      S.shotId=shs[0].id;shotOf(sc);newPage();txt(clean(sc.locs.length>1?`${L.name} · every setup`:`${sc.name} · every setup`),M,M+12,14,ink,true);const c0=sc.items.find(i=>i.kind==='cam'&&i.shot===shs[0].id);txt(`Camera labels: shot and camera (${shotCode(sc,shs[0])}·${c0?.name||'A'}), lens (first beat). Lights and frames as placed for ${clean(sceneTitle(sc,grpOf(sc,shs[0])))}.`,M,M+28,9,ink2);
       const bb=bbox(sc),aw=bb.x1-bb.x0+2.8,ah=bb.y1-bb.y0+2.8,bw=PW-M*2-250,bh=PH-M-60-30,sc2=Math.min(bw/aw,bh/ah),pw=Math.round(aw*sc2),ph=Math.round(ah*sc2);
       const img=await svgJPEG(planSVGString(sc,0,pw*2,ph*2,{overview:true}),pw*2,ph*2,1.5);pdf.addImage(img,'JPEG',M+(bw-pw)/2,M+44,pw,ph);
       let ty=M+56;const tx=PW-M-236;txt('Setups',tx,ty,10,ink,true);ty+=14;
@@ -2530,7 +2622,7 @@ async function exportPDF(only){
       if(k==='h'){y+=6}if(k==='g'){y+=12}
       for(const pt of parts){nl(lh);txt(pt,M+col*(colW+24)+ind,y,sz,k==='b'||k==='t'?ink2:ink,k==='g'||k==='h'||k==='c');y+=lh}}
     foot(page++);
-    S.shotId=keep;const blob=pdf.output('blob');const fn=`${(sc.name.replace(/[^\p{L}\p{N}\- ]+/gu,'').trim()||'plan')+(onlyId?' - shot '+(sc.shots.findIndex(x=>x.id===onlyId)+1):'')}.pdf`;
+    S.shotId=keep;const blob=pdf.output('blob');const fn=`${(sc.name.replace(/[^\p{L}\p{N}\- ]+/gu,'').trim()||'plan')+(onlyId?' - shot '+shotCode(sc,sc.shots.find(x=>x.id===onlyId)):'')}.pdf`;
     setBusy(false);runDeferred();await saveFile(fn,blob);
   }catch(err){S.shotId=keep;setBusy(false);runDeferred();if(err?.code==='declined')return;toast('Export failed: '+(err?.code||err?.message||'error'))}
 }
@@ -2610,9 +2702,36 @@ document.addEventListener('keydown',e=>{
   if(/^[1-9]$/.test(k)&&!mod){const i=+k-1;if(i<sc.beats.length){S.beat=i;S.t=null;renderAll()}return}
   if(k===' '){e.preventDefault();play();return}
   if(k==='?'){keysSheet()}});
-let rz,lastOri=innerWidth>innerHeight;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const o=innerWidth>innerHeight;if(o!==lastOri){lastOri=o;renderFrames();renderInsp();fit()}else{render();renderFrames();renderInsp()}},120)});
+let rz,lastOri=innerWidth>innerHeight;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const o=innerWidth>innerHeight;if(LM.typing)return;if(o!==lastOri){lastOri=o;renderFrames();renderInsp();fit()}else{const r=$('#cv').getBoundingClientRect();if(S.cvSize&&S.view.s){S.view.x-=(r.width-S.cvSize[0])/2/S.view.s;S.view.y-=(r.height-S.cvSize[1])/2/S.view.s}S.cvSize=[r.width,r.height];render();renderFrames();renderInsp()}},120)});
+// ---- layout manager: knows the keyboard, moves whatever holds the field you're typing in above it
+const LM={kb:0,typing:null};
+const typingEl=el=>!!(el&&el.matches&&el.matches('input[type=text],input[type=number],input[type=search],input:not([type]),textarea'));
+function kbHeight(){const vv=window.visualViewport;let k=vv?Math.round(Math.max(0,innerHeight-vv.height-vv.offsetTop)):0;if(k<80)k=0;
+  // inside some app web views the visual viewport doesn't report the keyboard: assume it on a touch screen while a field has focus
+  if(!k&&LM.typing&&matchMedia('(pointer:coarse)').matches)k=Math.round(innerHeight*(innerWidth>innerHeight?.5:.42));return k}
+function relayout(){const k=kbHeight();if(k!==LM.kb){LM.kb=k;document.documentElement.style.setProperty('--kb',k+'px');document.body.classList.toggle('kbd',k>0)}
+  {const pr=$('#insp-m').parentElement.getBoundingClientRect();LM.kbs=Math.max(0,Math.round(k-(innerHeight-pr.bottom)));document.documentElement.style.setProperty('--kbs',LM.kbs+'px')}
+  if(LM.typing&&k&&LM.typing.closest('#insp-m'))drawer('full',true);fitSheet();if(LM.typing&&k){const el=LM.typing,r=el.getBoundingClientRect();if(r.bottom>innerHeight-k-12||r.top<8)el.scrollIntoView({block:'center'})}}
+document.addEventListener('focusin',e=>{if(typingEl(e.target)){LM.typing=e.target;setTimeout(relayout,50);setTimeout(relayout,350)}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!typingEl(document.activeElement)){LM.typing=null;relayout()}},90));
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>relayout());
+new ResizeObserver(()=>fitSheet()).observe($('#sheet'));
+requestAnimationFrame(()=>{const r=$('#cv').getBoundingClientRect();S.cvSize=[r.width,r.height]});
+// the phone drawer: drag its handle or header between peek, half and full; tap the handle to switch half and full
+const DRAWER={peek:.34,half:.62,full:1};
+function drawer(state,quiet){const im=$('#insp-m');S.drawer=state;const st=im.parentElement.getBoundingClientRect().height||innerHeight;
+  const room=st-(LM.kbs||0),fixedH=[...im.children].filter(c=>!c.classList.contains('insp-scroll')).reduce((n,c)=>n+c.offsetHeight,0)+12;
+  // half open always leaves a usable strip of controls under the previews
+  let px=state==='full'?Math.max(Math.min(200,room-8),room-44):Math.min(Math.round(st*DRAWER[state]),room-8);if(state==='half')px=Math.min(room-8,Math.max(px,fixedH+120));im.style.setProperty('--dh',px+'px');if(!quiet)setTimeout(()=>{ensureVisible&&ensureVisible()},200)}
+(()=>{const im=$('#insp-m');let d=null;
+  im.addEventListener('pointerdown',e=>{const g=e.target.closest('.grab,#insp-m>.panel-h');if(!g||e.target.closest('button'))return;d={y:e.clientY,h:im.getBoundingClientRect().height,moved:false,id:e.pointerId,grab:!!e.target.closest('.grab')};im.setPointerCapture?.(e.pointerId)});
+  im.addEventListener('pointermove',e=>{if(!d)return;const dy=d.y-e.clientY;if(Math.abs(dy)>4)d.moved=true;if(!d.moved)return;im.classList.add('dragging');const st=im.parentElement.getBoundingClientRect().height;im.style.setProperty('--dh',Math.max(120,Math.min(st-44,d.h+dy))+'px')});
+  const end=e=>{if(!d)return;const dd=d;d=null;im.classList.remove('dragging');const st=im.parentElement.getBoundingClientRect().height;
+    if(!dd.moved){if(dd.grab)drawer(S.drawer==='full'?'half':'full');return}
+    const f=im.getBoundingClientRect().height/st;drawer(f>.8?'full':f>.46?'half':'peek')};
+  im.addEventListener('pointerup',end);im.addEventListener('pointercancel',end)})();
 // read-only handle for automated checks (not used by the app)
-window.__shotplans={readOverhead,copyForAI,AI_NOTES,save,exportPDF,exportListCSV,summary,summaryLines,shotCode,orderShots,parseShotList,applyShotList,listRows,splitShot,goShot,focusLine,actionBox,setSpace,lensPos,lensAt,LENS_STOPS,makeFlip,flipSheet,mirrorLine,S,cur,inShot,poseT,poseAt,frameInfo,lightTerms,camGeom,frameSnaps,BODIES,photoFor,phoneHF,exifF35,rigSheet,depthOf,refCam,camDist,axisPair,axisNote,pathLen,shotOf};
+window.__shotplans={addItem,landingPose,freeSpot,wallSpot,readOverhead,copyForAI,AI_NOTES,save,exportPDF,exportListCSV,summary,summaryLines,shotCode,orderShots,parseShotList,applyShotList,listRows,splitShot,goShot,focusLine,actionBox,setSpace,lensPos,lensAt,LENS_STOPS,makeFlip,flipSheet,mirrorLine,S,cur,inShot,poseT,poseAt,frameInfo,lightTerms,camGeom,frameSnaps,BODIES,photoFor,phoneHF,exifF35,rigSheet,depthOf,refCam,camDist,axisPair,axisNote,pathLen,shotOf};
 addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow'))document.body.classList.add('kbd')},true);addEventListener('pointerdown',()=>{document.body.classList.remove('kbd');const t=$('#toast');if(!t.hidden&&performance.now()-(toast.at||0)>700)t.hidden=true},true);
 for(const id of ['#insp-d','#insp-m'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('input[type=number]')){e.preventDefault();e.target.blur()}});
 for(const id of ['#insp-d','#insp-m'])$(id).addEventListener('focusin',e=>{const el=e.target;if(el.matches&&el.matches('input[type=number]'))setTimeout(()=>{try{el.select()}catch(_){}},0)});

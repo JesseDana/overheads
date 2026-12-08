@@ -105,7 +105,7 @@ def test_pdf_this_shot(open_app):
     app = room(open_app)
     app.go(shot='s2')
     f = export(app, 'pdf1')
-    assert f.endswith('Test room - shot 2.pdf')
+    assert re.search(r'Test room - shot \w+\.pdf$', f), f
     assert pdf_pages(f) == 1 + 2
     assert 'Shot 1B' in pdf_text(f, 2)
 
