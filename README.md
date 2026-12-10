@@ -36,6 +36,8 @@ To keep it on your phone as an app: on an iPhone, open the link in Safari, tap *
 
 Plans are saved in the browser or installed app you made them in, after every change. On an iPhone, the Home Screen app and Safari keep separate storage. To move a plan to another device, or to keep a copy you control, use **Share → Plan file**, then **Import plan file…** in the production menu.
 
+To have plans follow you between devices, connect Dropbox: production menu → **Dropbox** → **Connect Dropbox…**, and sign in. Overheads can only see its own folder, `Dropbox/Apps/Overheads`. Each production gets a folder there with its plan (`plan.json`), its scout photos (`photos/`) and its room scans (`scans/`). Connect the same Dropbox on another device and the productions appear there. Changes are checked when the app comes back to the front and every two minutes; when two devices change the same production, the changes merge, and where both changed the same thing the device that saves last keeps its version and Undo shows the other. Deleting a production on one device leaves its folder in Dropbox. Photos and scans are also kept on each device, so they open with no signal.
+
 ## What it does
 
 - **Productions, scenes, shots and beats.** Scenes run in story order. Each scene picks a location, and each shot has beats for the moves inside it. Shot codes follow the slate: 25A, 25B and so on, skipping I and O.
@@ -43,7 +45,8 @@ Plans are saved in the browser or installed app you made them in, after every ch
 - **Cameras.** Real sensor sizes for common bodies, recording modes, anamorphic desqueeze and aspect ratios. Aim at one or more people, place them in frame, and match focus distances. A camera is either locked off or moves per beat.
 - **Talent.** Pictogram figures that stand, walk or sit, face a camera or another person, and move along curved paths between beats.
 - **Lighting.** Lights and diffusion frames are drawn on the plan, and their effect shows in the frames.
-- **Output.** A PDF for crew, with an overview of every setup at each location, a page per beat and a shot list grouped by scene. You can also export a text shot list, or copy and download the shot list as a spreadsheet. A spreadsheet shot list (Scene, Shot, Int/Ext, Time, Location, Shot Type, Shot Description, Special Tools, Synopsis, Notes) can be imported as well.
+- **Room scans.** Import a textured mesh scan of the location (a `.glb` export from an iPhone LiDAR app such as Scaniverse): production menu → **From a room scan…** for a new production, or **Room → Room scan** for the current location. It shows from above under the plan, can draw the room's walls for you, and appears behind the talent in each camera's frame. A scan is kept on the device that imported it, and in Dropbox when it's connected.
+- **Output.** A PDF for crew, with an overview of every setup at each location, a page per beat and a shot list grouped by scene. You can also export a text shot list, or copy and download the shot list as a spreadsheet. When a production has scout photos or a room scan, the spreadsheet adds **Scout photos** and **Room scan** columns saying where each is kept (its Dropbox path, or this device). A spreadsheet shot list (Scene, Shot, Int/Ext, Time, Location, Shot Type, Shot Description, Special Tools, Synopsis, Notes) can be imported as well.
 
 ## Using it with an AI
 
@@ -53,7 +56,7 @@ The full plan format is documented in [docs/FORMAT.md](docs/FORMAT.md), for scri
 
 ## Privacy
 
-Nothing is sent anywhere. Plans, and a tally of which controls get used, are kept in your browser's storage. The page loads jsPDF from cdnjs for PDF export, and the Inter typeface from Google Fonts.
+Nothing is sent anywhere unless you connect Dropbox, and then only to your own Dropbox, straight from your browser. Plans, and a tally of which controls get used, are kept in your browser's storage; with Dropbox connected, the sign-in is kept there too. The page loads jsPDF from cdnjs for PDF export, three.js from jsDelivr for room scans, and the Inter typeface from Google Fonts.
 
 ## Development
 
@@ -65,6 +68,8 @@ npm install                      # jsPDF, served to the page under test
 pip install -r requirements.txt  # pytest, playwright
 python -m pytest -q              # about 9 minutes
 ```
+
+Dropbox needs an app key, registered at dropbox.com/developers (Scoped access, App folder, `files.content.read` and `files.content.write`, your page's address as a redirect URI). It's the `DBX_KEY` constant in `index.html`; with it empty, the Dropbox item doesn't appear. The key isn't secret: sign-in uses PKCE, with no app secret.
 
 Chrome is expected at `/usr/bin/google-chrome`; set `OVERHEADS_CHROME` to use another browser binary. The suite also runs the page with a stub of the claude.ai host runtime, which is where the app started: inside claude.ai it can share plans across devices and let Claude read and write them.
 

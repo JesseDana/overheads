@@ -1,7 +1,7 @@
 // Overheads offline cache. The page opens with no signal once it has been opened once with one.
 // The page itself: network first (so updates arrive), falling back to the saved copy after 3 seconds or when offline.
-// Everything else (icons, jsPDF, fonts): the saved copy first, refreshed in the background.
-const VERSION = 'overheads-v2';
+// Everything else (icons, jsPDF, fonts, the 3D library for room scans): the saved copy first, refreshed in the background.
+const VERSION = 'overheads-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'docs/apple-touch-icon.png'];
 const EXTRA = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 
@@ -47,7 +47,7 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
-  const cacheable = sameSite || /^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(url.hostname);
+  const cacheable = sameSite || /^(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(url.hostname);
   if (!cacheable) return;
   e.respondWith((async () => {
     const c = await caches.open(VERSION);

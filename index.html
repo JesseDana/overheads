@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Overheads: plan camera coverage from overhead and see what each camera frames."><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><clipPath id='room'><rect x='0' y='13.75' width='50.25' height='64'/></clipPath></defs><rect width='64' height='64' rx='14' fill='%231b1f23'/><g clip-path='url(%23room)'><path d='M24.42 39.58 L36.79 1.53 L62.47 27.21Z' fill='%235b9be0' opacity='.32'/><path d='M24.42 39.58 L36.79 1.53 M24.42 39.58 L62.47 27.21' stroke='%235b9be0' stroke-width='1.2' stroke-dasharray='2.4 2'/></g><path d='M11 9.25 H53.75 A1 1 0 0 1 54.75 10.25 V53 A1 1 0 0 1 53.75 54 H51.25 A1 1 0 0 1 50.25 53 V14.75 A1 1 0 0 0 49.25 13.75 H11 A1 1 0 0 1 10 12.75 V10.25 A1 1 0 0 1 11 9.25Z' fill='%23e8eae6'/><g transform='translate(17 47) rotate(45) rotate(-90)'><circle cx='-3.8' cy='-8.6' r='3.6' fill='%23e8eae6'/><circle cx='3.8' cy='-8.6' r='3.6' fill='%23e8eae6'/><rect x='-7' y='-4.4' width='12' height='8.8' rx='1.6' fill='%23e8eae6'/><path d='M5 -2 L10.5 -4.4 V4.4 L5 2Z' fill='%23e8eae6'/></g><g transform='translate(39 25) rotate(-135) scale(9.744)'><path d='M.155 -.7645A.78 .78 0 1 1 -.155 -.7645A.16 .24 0 0 1 .155 -.7645Z' fill='%23e9c84a' stroke='%23a38c34' stroke-width='0.082' stroke-linejoin='round'/><circle cx='-.25' cy='-.36' r='.13' fill='%232b2622' fill-opacity='.85'/><circle cx='.25' cy='-.36' r='.13' fill='%232b2622' fill-opacity='.85'/></g></svg>"><link rel="apple-touch-icon" href="docs/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f4f5f1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Overheads"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
 <title>Overheads</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -475,22 +476,120 @@ function camGeom(sc,cam){const R=rigOf(sc,cam),src=ownFmt(cam)?cam:(R||cam||{}),
   const w=W/mh>A?mh*A:W,h=W/mh>A?mh:W/A;return {w,h,ar:w/h,body:bk,bodyName:B.n,brand:B.b,mode:mi,modeName:mn,sq,arKey:arK,arName:ASPECTS[arK].n,own:ownFmt(cam),arShot,rig:R}}
 const nextLetter=sc=>{const used=new Set((sc.rig||[]).map(r=>r.name));for(const L of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')if(!used.has(L))return L;return 'Cam '+((sc.rig||[]).length+1)};
 // scout photos: one per camera per beat, or one for every beat ('all'); stored as an asset URL, or inline when there's no asset store
-const PH_SRC=/^(https:\/\/[^\s"'<>]+|\/_blob\/[\w-]+|local:[A-Za-z0-9_-]{1,40}|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+)$/;
+const PH_SRC=/^(https:\/\/[^\s"'<>]+|\/_blob\/[\w-]+|local:[A-Za-z0-9_-]{1,40}|dbx:\/[^\u0000-\u001f"<>\\]{1,400}|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+)$/;
 function fileInput(){document.querySelectorAll('input.fpick').forEach(x=>x.remove());const inp=document.createElement('input');inp.className='fpick';inp.hidden=true;document.body.appendChild(inp);return inp}
 // browser-only mode keeps scout photos in IndexedDB ('local:<id>'), so the plans in localStorage stay small
 const LF={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open('shotplans-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
   async put(k,v){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})},
   async get(k){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}};
 const phLoading=new Set();
-function phSrc(src){const d=S.phData.get(src);if(d)return d;if(!src.startsWith('local:'))return src;
+function phSrc(src){const d=S.phData.get(src);if(d)return d;if(src.startsWith('dbx:')){if(!phLoading.has(src)){phLoading.add(src);dbxLoad(src).then(v=>{phLoading.delete(src);if(v){S.phData.set(src,v);renderAll()}}).catch(()=>phLoading.delete(src))}return null}
+  if(!src.startsWith('local:'))return src;
   if(!phLoading.has(src)){phLoading.add(src);LF.get(src.slice(6)).then(v=>{if(typeof v==='string'){S.phData.set(src,v);renderAll()}}).catch(()=>{})}return null}
-async function phData(src){if(src.startsWith('data:'))return src;if(S.phData.has(src))return S.phData.get(src);if(src.startsWith('local:')){const v=await LF.get(src.slice(6));if(typeof v==='string'){S.phData.set(src,v);return v}return null}
+async function phData(src){if(src.startsWith('data:'))return src;if(S.phData.has(src))return S.phData.get(src);if(src.startsWith('dbx:')){try{const v=await dbxLoad(src);if(v)S.phData.set(src,v);return v}catch(e){return null}}if(src.startsWith('local:')){const v=await LF.get(src.slice(6));if(typeof v==='string'){S.phData.set(src,v);return v}return null}
   try{const bl=await (await fetch(src)).blob();const v=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(bl)});S.phData.set(src,v);return v}catch(e){return null}}
 // photos that arrived inline (an older save, an imported plan file) move into IndexedDB
 async function moveLocalPhotos(){if(S.mode!=='local')return;for(const [id,sc] of S.scenes){let moved=false;
   for(const it of [...sc.items,...(sc.stash||[])]){if(it.kind!=='cam'||!it.photos)continue;for(const ph of Object.values(it.photos)){if(!ph.src.startsWith('data:'))continue;
     try{const k='p'+uid();await LF.put(k,ph.src);S.phData.set('local:'+k,ph.src);ph.src='local:'+k;moved=true}catch(e){return}}}
-  if(moved){S.pending.add(id);flush(id)}}}
+  if(moved){S.pending.add(id);flush(id)}}if(DBX.linked())dbxAdoptPhotos().catch(()=>{})}
+// ---------- Dropbox: only in the standalone web build, with an app key. Plans, scout photos and scans go to Dropbox/Apps/<app folder>, one folder per production ----------
+const DBX_KEY='3567cmszlh5jbyx',DBX_DIR='Apps/Overheads';
+const DBX={on:!!DBX_KEY&&!window.claude&&/^https?:$/.test(location.protocol),k:'shotplans:dropbox',busy:new Map(),
+  st(){try{return JSON.parse(localStorage.getItem(this.k)||'null')||{}}catch(e){return {}}},
+  put(f){const o=this.st();f(o);try{localStorage.setItem(this.k,JSON.stringify(o))}catch(e){}return o},
+  linked(){return this.on&&!!this.st().refresh},
+  back(){return location.origin+location.pathname},
+  b64u(buf){return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  async connect(){const r=crypto.getRandomValues(new Uint8Array(48)),ver=this.b64u(r),state=this.b64u(crypto.getRandomValues(new Uint8Array(12)));
+    const ch=this.b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+    try{sessionStorage.setItem('shotplans:dbxauth',JSON.stringify({ver,state}))}catch(e){}
+    location.href='https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:DBX_KEY,response_type:'code',code_challenge:ch,code_challenge_method:'S256',token_access_type:'offline',redirect_uri:this.back(),state})},
+  // coming back from Dropbox's sign-in page with ?code=…
+  async finish(){if(!this.on)return false;const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return false;
+    let a={};try{a=JSON.parse(sessionStorage.getItem('shotplans:dbxauth')||'{}');sessionStorage.removeItem('shotplans:dbxauth')}catch(e){}
+    history.replaceState(null,'',this.back()+location.hash);
+    if(q.has('error')||!a.ver||q.get('state')!==a.state){toast('Dropbox wasn’t connected.');return false}
+    try{const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({code:q.get('code'),grant_type:'authorization_code',client_id:DBX_KEY,code_verifier:a.ver,redirect_uri:this.back()})});
+      const j=await r.json();if(!r.ok||!j.refresh_token)throw new Error(j.error_description||j.error||r.status);
+      this.put(o=>{o.refresh=j.refresh_token;o.access=j.access_token;o.exp=Date.now()+(j.expires_in||14400)*1000;o.acct=j.account_id;o.gone=o.gone||[]});return true}
+    catch(e){toast('Dropbox sign-in didn’t finish: '+(e.message||e));return false}},
+  async token(force){const o=this.st();if(!o.refresh)throw {dbx:'unlinked'};if(!force&&o.access&&o.exp>Date.now()+60000)return o.access;
+    const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:o.refresh,client_id:DBX_KEY})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){if(r.status===400||r.status===401){this.put(x=>{delete x.refresh;delete x.access});toast('Dropbox signed out. Connect again from the production menu.');renderAll()}throw {dbx:'auth'}}
+    this.put(x=>{x.access=j.access_token;x.exp=Date.now()+(j.expires_in||14400)*1000});return j.access_token},
+  // header values must be ASCII: escape everything else the way Dropbox expects
+  arg(o){return JSON.stringify(o).replace(/[\u007f-￿]/g,c=>'\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4))},
+  async call(url,init,retry=true){const t=await this.token();init.headers={...(init.headers||{}),Authorization:'Bearer '+t};const r=await fetch(url,init);
+    if(r.status===401&&retry){await this.token(true);return this.call(url,init,false)}
+    if(r.status===429&&retry){await new Promise(z=>setTimeout(z,1000*(+r.headers.get('Retry-After')||2)));return this.call(url,init,false)}
+    if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw {dbx:'http',status:r.status,summary:j.error_summary||'',error:j.error}}return r},
+  async rpc(ep,arg){return (await this.call('https://api.dropboxapi.com/2/'+ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(arg)})).json()},
+  async up(path,body,mode,auto){return (await this.call('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream','Dropbox-API-Arg':this.arg({path,mode:mode||'add',autorename:!!auto,mute:true})},body})).json()},
+  async down(path){const r=await this.call('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{'Dropbox-API-Arg':this.arg({path})}});let meta={};try{meta=JSON.parse(r.headers.get('Dropbox-API-Result')||'{}')}catch(e){}return {blob:await r.blob(),meta}},
+  async list(path){let j=await this.rpc('files/list_folder',{path,recursive:true,limit:2000}),all=[...j.entries];while(j.has_more){j=await this.rpc('files/list_folder/continue',{cursor:j.cursor});all.push(...j.entries)}return all},
+  full(p){return `Dropbox/${DBX_DIR}${p}`}};
+const dbxConflict=e=>e&&e.dbx==='http'&&/conflict/.test(e.summary||'');
+const dbxSafe=s=>(s||'Untitled').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60).replace(/[. ]+$/,'')||'Untitled';
+const blobData=b=>new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(b)});
+const dataBlob=d=>fetch(d).then(r=>r.blob());
+// the last version this device and Dropbox agreed on, for three-way merges
+const dbxBase={get:id=>LF.get('dbxbase:'+id).catch(()=>null),set:(id,o)=>LF.put('dbxbase:'+id,JSON.stringify(o)).catch(()=>{})};
+function dbxFolder(id){const p=(DBX.st().plans||{})[id];return p?p.path.replace(/\/plan\.json$/i,''):null}
+const dbxTimers=new Map();
+function dbxSoon(id){if(!DBX.linked()||(DBX.st().gone||[]).includes(id))return;clearTimeout(dbxTimers.get(id));dbxTimers.set(id,setTimeout(()=>dbxPush(id).catch(()=>{}),2500))}
+async function dbxPush(id){if(!DBX.linked())return;if(DBX.busy.get(id))return DBX.busy.get(id);const job=(async()=>{
+  for(let tries=0;tries<4;tries++){const sc=S.scenes.get(id);if(!sc)return;const o=strip(sc),st=DBX.st(),p=(st.plans||{})[id];
+    if(p&&p.sent===stable(o))return;
+    const name=p?p.path:`/${dbxSafe(sc.name)}${tries?' '+(tries+1):''}/plan.json`,body=JSON.stringify({app:'Overheads',schemaVersion:SCHEMA_VERSION,id,savedAt:new Date().toISOString(),scene:o});
+    try{const m=await DBX.up(name,body,p?{'.tag':'update',update:p.rev}:'add');DBX.put(x=>{(x.plans=x.plans||{})[id]={path:m.path_display,rev:m.rev,sent:stable(o)}});dbxBase.set(id,o);return}
+    catch(e){if(!dbxConflict(e))throw e;if(p)await dbxPullOne(id,p.path,true)}}})();
+  DBX.busy.set(id,job);try{await job}finally{DBX.busy.delete(id)}}
+// bring one plan in from Dropbox, merging with changes made here since the two last agreed
+async function dbxPullOne(id,path,force){const {blob,meta}=await DBX.down(path);let doc;try{doc=JSON.parse(await blob.text())}catch(e){return}
+  const theirs=doc&&doc.scene;if(!theirs||typeof theirs!=='object')return;id=id||(ID_OK.test(doc.id||'')?doc.id:uid());
+  const local=S.scenes.get(id),st=DBX.st(),p=(st.plans||{})[id];if(!force&&p&&p.rev===meta.rev)return;
+  if(!local){S.scenes.set(id,normalize({...clone(theirs),id}))}
+  else{const base=await dbxBase.get(id),b=base?JSON.parse(base):null,mine=strip(local);
+    if(b&&stable(mine)===stable(b))S.scenes.set(id,normalize({...clone(theirs),id}));
+    else{const m=merge3(b?normPlain(id,b):normPlain(id,theirs),plain(local),normPlain(id,theirs));S.scenes.set(id,normalize({...m.doc,id}));if(m.clash.length)forScene(id,()=>pushRaw(JSON.stringify({...normPlain(id,theirs),id})));
+      if(id===S.curId)toast(m.clash.length?`Merged a change from Dropbox. You both changed ${m.clash.slice(0,2).join(', ')}: yours kept; Undo shows theirs.`:'Merged a change from Dropbox.')}}
+  DBX.put(x=>{(x.plans=x.plans||{})[id]={path:meta.path_display||path,rev:meta.rev,sent:stable(theirs)}});dbxBase.set(id,theirs);
+  S.pending.add(id);await flush(id);if(stable(strip(S.scenes.get(id)))!==stable(theirs))dbxSoon(id);return id}
+let dbxPulling=null;
+async function dbxPull(){if(!DBX.linked())return;if(dbxPulling)return dbxPulling;dbxPulling=(async()=>{
+  try{const st=DBX.st(),gone=new Set(st.gone||[]),known=Object.entries(st.plans||{});const ents=(await DBX.list('')).filter(e=>e['.tag']==='file'&&/^\/[^\/]+\/plan\.json$/i.test(e.path_lower));
+    let changed=false;for(const e of ents){const hit=known.find(([,p])=>p.path.toLowerCase()===e.path_lower);if(hit&&gone.has(hit[0]))continue;if(hit&&hit[1].rev===e.rev)continue;
+      const id=await dbxPullOne(hit?hit[0]:null,e.path_display,!!hit);if(id)changed=true}
+    // this device's plans that aren't in Dropbox yet go up
+    for(const id of S.scenes.keys())if(!(DBX.st().plans||{})[id]&&!gone.has(id))dbxSoon(id);
+    if(changed){pickInitial();renderAll()}S.dbxOk=Date.now()}
+  catch(e){S.dbxErr=e;if(e&&e.dbx==='http')console.warn('Dropbox',e.summary)}finally{dbxPulling=null}})();return dbxPulling}
+// photos: upload to the production's photos folder; the plan keeps a dbx: path and this device keeps a copy for offline
+async function dbxPhoto(id,data,label){await dbxPush(id);const f=dbxFolder(id);if(!f)throw {dbx:'nofolder'};
+  const m=await DBX.up(`${f}/photos/${dbxSafe(label)}.jpg`,await dataBlob(data),'add',true),src='dbx:'+m.path_display;
+  try{await LF.put(src,data)}catch(e){}S.phData.set(src,data);return src}
+async function dbxLoad(src){const k=src;try{const v=await LF.get(k);if(typeof v==='string')return v}catch(e){}if(!DBX.linked())return null;
+  const {blob}=await DBX.down(src.slice(4));const v=await blobData(blob);try{await LF.put(k,v)}catch(e){}return v}
+function photoLabel(sc,cam,key){const sh=sc.shots.find(s=>s.id===cam.shot);const bi=key==='all'?-1:(sh?sh.beats.findIndex(b=>b.id===key):-1);return `${sh?shotCode(sc,sh):'shot'} ${cam.name||'cam'}${bi>=0?` beat ${bi+1}`:''}`}
+// once connected, photos kept only in this browser move up to Dropbox
+async function dbxAdoptPhotos(){if(!DBX.linked())return;let n=0;for(const [id,sc] of S.scenes){if((DBX.st().gone||[]).includes(id))continue;let moved=false;
+  for(const it of [...sc.items,...(sc.stash||[])]){if(it.kind!=='cam'||!it.photos)continue;for(const [key,ph] of Object.entries(it.photos)){if(!/^(local:|data:)/.test(ph.src))continue;
+    const d=await phData(ph.src);if(!d)continue;try{ph.src=await dbxPhoto(id,d,photoLabel(sc,it,key));moved=true;n++}catch(e){return n}}}
+  if(moved){S.pending.add(id);flush(id)}}return n}
+function dropboxSheet(){const st=DBX.st(),linked=DBX.linked(),sc=cur(),f=sc&&dbxFolder(sc.id);
+  const when=S.dbxOk?new Date(S.dbxOk).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+  openSheet(`<h3>Dropbox</h3><div class="hint" style="padding:0 16px 10px">${linked?`Connected. Plans, scout photos and room scans are kept in <b>Dropbox/${esc(DBX_DIR)}</b>, a folder per production, and come back on any device signed in to the same Dropbox.${f?` This production: <b>${esc(DBX.full(f))}</b>.`:''}${when?` Last checked ${when}.`:''}`
+      :`Keep plans, scout photos and room scans in your Dropbox so they follow you to any device. This app can only see its own folder, <b>Dropbox/${esc(DBX_DIR)}</b>.`}</div>
+    <div class="list">${linked?`<button class="item" data-d="sync">Check Dropbox now</button><button class="item" data-d="off" style="color:var(--danger)">Disconnect<span class="sub">files stay in Dropbox and on this device</span></button>`:`<button class="item" data-d="on">Connect Dropbox…</button>`}</div>`,
+    async e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=b.dataset.d;
+      if(d==='on'){DBX.connect()}
+      else if(d==='sync'){closeSheet();toast('Checking Dropbox…');await dbxPull();const n=await dbxAdoptPhotos();toast(S.dbxErr&&!S.dbxOk?'Couldn’t reach Dropbox.':`Dropbox is up to date${n?`; ${n} photo${n>1?'s':''} moved there`:''}.`)}
+      else if(d==='off'){DBX.put(o=>{delete o.refresh;delete o.access});closeSheet();renderAll();toast('Disconnected from Dropbox.')}})}
+async function dbxStart(){if(!DBX.on)return;const fresh=await DBX.finish();if(!DBX.linked())return;
+  if(fresh)toast('Dropbox connected. Copying your plans there…');await dbxPull();const n=await dbxAdoptPhotos();if(fresh)toast(`Dropbox connected. Plans${n?' and photos':''} are in Dropbox/${DBX_DIR}.`);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)dbxPull()});setInterval(()=>{if(!document.hidden)dbxPull()},120000)}
 function photoKey(sc,cam,t){const ph=cam&&cam.photos;if(!ph)return null;const b=sc.beats[clamp(Math.round(t??S.beat),0,sc.beats.length-1)];return b&&ph[b.id]?b.id:ph.all?'all':null}
 function photoFor(sc,cam,t){const k=photoKey(sc,cam,t);return k?cam.photos[k]:null}
 const rot=(x,y,r)=>{const c=Math.cos(r*RAD),s=Math.sin(r*RAD);return [x*c-y*s,x*s+y*c]};
@@ -546,6 +645,9 @@ function dressFrom(sc,g,src,cats){const fs=cats.map(c=>SETCATS[c]),hit=it=>!isPo
 const setCount=(sc,g)=>{const a=allItems(sc).filter(it=>it.grp===g.id&&!isPosed(it));return {furn:a.filter(SETCATS.furn).length,light:a.filter(SETCATS.light).length,text:a.filter(SETCATS.text).length}};
 // the nearest earlier scene at the same location, else the nearest later one
 function prevAtLoc(sc,g){const i=sc.groups.indexOf(g),same=x=>x!==g&&x.locId===g.locId;for(let j=i-1;j>=0;j--)if(same(sc.groups[j]))return sc.groups[j];return sc.groups.slice(i+1).find(same)||null}
+const scanOf=sc=>{if(!sc||!sc.locs||!sc.groups||!sc.shots?.length)return null;const L=locOf(sc,grpOf(sc,shotOf(sc)));return L&&L.scan||null};
+const scanKit=()=>window.ScanKit||null;
+function scanReady(sc){const q=scanOf(sc),K=scanKit();if(!q||!K)return null;if(!K.has(q)){K.ensure(q);return null}return q}
 function inShot(sc){const id=shotOf(sc).id;return sc.items.filter(i=>!isPosed(i)||i.shot===id)}
 // Bring any stored scene to the current shape. Claude writes these documents by hand too, so be forgiving:
 // numbers as strings, missing ids, duplicate ids, unknown postures, legacy top-level camera fields, beats added late.
@@ -571,7 +673,7 @@ function normalize(sc){
   if(!sc.groups.length)sc.groups=[{id:freshId(null,'scene1'),num:'',name:'',ie:'',time:'',loc:'',syn:''}];
   // the location library; a scene's location comes from its locId, else from the location text it carries, else the scene before it
   sc.locs=Array.isArray(sc.locs)?sc.locs.filter(l=>l&&typeof l==='object').slice(0,300):[];const migrating=!sc.locs.length;
-  sc.locs.forEach((l,i)=>{l.id=freshId(l.id,'loc'+(i+1));l.name=str(l.name,120).trim()||'Location';l.notes=str(l.notes,600)});
+  sc.locs.forEach((l,i)=>{l.id=freshId(l.id,'loc'+(i+1));l.name=str(l.name,120).trim()||'Location';l.notes=str(l.notes,600);if(l.scan&&typeof l.scan==='object'&&str(l.scan.id,60)){const q=l.scan;l.scan={id:str(q.id,60),name:str(q.name,160),a:num(q.a,0),ox:num(q.ox,0),oz:num(q.oz,0),fy:num(q.fy,0)};if(typeof q.dbx==='string'&&/^\/[^\u0000-\u001f]{1,400}$/.test(q.dbx))l.scan.dbx=q.dbx}else delete l.scan});
   {const byName=n=>sc.locs.find(l=>l.name.toLowerCase()===n.toLowerCase());let last=null;
     for(const g of sc.groups){if(!sc.locs.some(l=>l.id===g.locId)){const t=g.loc;if(t){g.locId=(byName(t)||(sc.locs.push({id:freshId(null,'loc'+(sc.locs.length+1)),name:t.slice(0,120),notes:''}),sc.locs[sc.locs.length-1])).id}
         else{if(!last){if(!sc.locs.length)sc.locs.push({id:freshId(null,'loc1'),name:sc.name?String(sc.name).slice(0,120):'Location',notes:''});last=sc.locs[0].id}g.locId=last}}
@@ -743,6 +845,7 @@ function bbox(sc){
     else if(isPosed(it)){for(const p of it.k)add(p.x,p.y)}
     else if(it.x!=null){const w=(it.w||1)/2,h=(it.h||it.w||1)/2,m=Math.max(w,h);add(it.x-m,it.y-m);add(it.x+m,it.y+m)}
   }
+  {const q=S.scanShow!==false?scanReady(sc):null,u=q&&scanKit().underlay(q);if(u){add(u.x,u.y);add(u.x+u.w,u.y+u.h)}}
   if(x0>x1){x0=0;y0=0;x1=12;y1=12}
   return {x0,y0,x1,y1};
 }
@@ -895,6 +998,7 @@ function renderWorld(sc,t,opts={}){
   const items=inShot(sc).filter(i=>!layerHidden(sc,i)&&!(opts.overview&&isPosed(i)));let base='',labels='',fov='',moves='',top='';
   const noHit=str=>str.replace(/ data-id="[^"]*"/g,'');
   const order=items.filter(i=>!isPosed(i)).sort((a,b2)=>{const la=a.kind==='furn'&&a.shape==='rug'?1:LAYER[a.kind]??5,lb=b2.kind==='furn'&&b2.shape==='rug'?1:LAYER[b2.kind]??5;return la-lb});
+  {const q=S.scanShow!==false?scanReady(sc):null,u=q&&scanKit().underlay(q);if(u)base+=`<image href="${u.url}" x="${u.x}" y="${u.y}" width="${u.w}" height="${u.h}" opacity=".62" preserveAspectRatio="none" pointer-events="none"/>`}
   for(const it of order){const g=itemSVG(sc,it,t,opts);base+=opts.print?(layerLocked(sc,it)?noHit(g):g):sc.layerState?.[layerOf(it)]?.locked?g.replace(/ data-id="/g,' data-lk="'):spaceLocked(it)?g.replace(/ data-id="/g,' data-off="'):g;if(it.kind==='wall')labels+=wallLabels(sc,it)}
   const cams=items.filter(i=>i.kind==='cam'),chars=items.filter(i=>i.kind==='char'),mixedPs=new Set(chars.map(c=>poseT(sc,c,t)).filter(q=>!q.out).map(q=>q.ps||'stand')).size>1;
   for(const c of cams){const pc=poseT(sc,c,t);if(!pc.out)fov+=fovSVG(sc,c,pc,t)}
@@ -964,6 +1068,7 @@ function frameInfo(sc,cam,t,Wp,opt={}){
   const G=camGeom(sc,cam),H=Wp/G.ar,p=poseT(sc,cam,t),f=p.f||35,sw=G.w,d=dv(p.r),rt=rv(p.r),s=f/sw*Wp,ch=p.h??5;
   const tilt=camTilt(sc,cam,p,t,s,H)*RAD;
   const ph0=opt.nophoto?null:photoFor(sc,cam,t),ph=ph0&&!ph0.hide&&phSrc(ph0.src)?ph0:null;
+  const sq=!ph&&S.scanShow!==false?scanReady(sc):null,sbg=sq?scanKit().frame(sq,p.x,p.y,ch,p.r,tilt,s,Wp,H):null;
   const out=[];let svg='',defs='';const gid='g'+Math.round(Math.random()*1e9);let gi=0;
   const proj=(x,y)=>{const dx=x-p.x,dy=y-p.y;return {depth:dx*d[0]+dy*d[1],lat:dx*rt[0]+dy*rt[1],dist:Math.hypot(dx,dy)}};
   const beats=sc.beats.length,ti=Math.round(t),moving=!cam.held&&beats>1;
@@ -1098,7 +1203,7 @@ function frameInfo(sc,cam,t,Wp,opt={}){
     let g2=`<path class="ffurn" d="M${hull(P).map(v=>v[0].toFixed(1)+' '+v[1].toFixed(1)).join('L')}Z" fill="${fFill}" stroke="${fLine}" stroke-width="${lw}" stroke-linejoin="round"/>`;
     if(slab||lamp){const legs=lamp?[[f.x,f.y]]:fp.map(([x,y])=>[f.x+(x-f.x)*.8,f.y+(y-f.y)*.8]);g2=legs.map(([x,y])=>{const a=PX(x,y,z0),b2=PX(x,y,0);return `<path d="M${a[0]} ${a[1]}L${b2[0]} ${b2[1]}" stroke="${fLine}" stroke-width="${lw*1.6}" stroke-linecap="round"/>`}).join('')+g2}
     const occupied=SEATS[f.shape]&&seated.some(([x,y])=>{const [lx,ly]=rot(x-f.x,y-f.y,-(f.r||0));return Math.abs(lx)<f.w/2+.2&&Math.abs(ly)<f.h/2+.2});
-    if(!ph)furn.push({depth:occupied?1e9:depth,g:g2});inFrame.push(f.label||FURN[f.shape]?.n||'Furniture')}
+    if(!ph&&!sbg)furn.push({depth:occupied?1e9:depth,g:g2});inFrame.push(f.label||FURN[f.shape]?.n||'Furniture')}
   for(const f of inShot(sc)){if(f.kind!=='frame'||layerHidden(sc,f))continue;const sz=f.size||8,[e1,e2]=frameEnds(f),z0=Math.max(0,5.2-sz/2),z1=z0+sz;
     if(proj(...e1).depth<.4||proj(...e2).depth<.4)continue;const P=[PX(...e1,z0),PX(...e2,z0),PX(...e2,z1),PX(...e1,z1)],xs=P.map(v=>v[0]);if(Math.max(...xs)<0||Math.min(...xs)>Wp)continue;
     const ty=f.type||'diff',fill=ty==='neg'?'#2b2f33':ty==='bounce'?'#ffffff':'#f4f5f1',op=ty==='neg'?.9:ty==='bounce'?.95:.55,depth=proj(f.x,f.y).depth;
@@ -1129,13 +1234,14 @@ function frameInfo(sc,cam,t,Wp,opt={}){
     if(bads.length)warn=`${bads.join('; ')}. One locked frame can’t hold every beat: go wider, or set Beats to Moves per beat.`}
   // floor runs back to the wall behind the subject, where it meets the base of that wall
   const wh=raycastWall(sc,p.x,p.y,d[0],d[1]),wd=wh?Math.max(.6,wh.t):1e4,fy=H/2-Math.tan(Math.atan2(-ch,wd)-tilt)*s;
-  let floor='';if(fy<H&&!ph)floor=`<rect x="0" y="${Math.max(0,fy)}" width="${Wp}" height="${H-Math.max(0,fy)}" fill="#c3c8bf"/>`;
+  let floor='';if(fy<H&&!ph&&!sbg)floor=`<rect x="0" y="${Math.max(0,fy)}" width="${Wp}" height="${H-Math.max(0,fy)}" fill="#c3c8bf"/>`;
   if(ph){const pw=2*Math.tan(ph.hf/2*RAD)*s,phh=pw/ph.ar,ox=Wp/2+Math.tan(clamp(normA(ph.r-p.r),-80,80)*RAD)*s,oy=H/2-Math.tan(clamp(ph.tl*RAD-tilt,-1.4,1.4))*s;
     floor=`<image href="${esc(phSrc(ph.src))}" x="${(ox-pw/2).toFixed(1)}" y="${(oy-phh/2).toFixed(1)}" width="${pw.toFixed(1)}" height="${phh.toFixed(1)}" preserveAspectRatio="none"/>`}
+  if(sbg)floor=`<image href="${sbg}" x="0" y="0" width="${Wp}" height="${H}" preserveAspectRatio="none"/>`;
   let thirds='';for(const x of [Wp/3,2*Wp/3])thirds+=`<path d="M${x} 0V${H}" stroke="#ffffff" stroke-opacity=".55" stroke-width="1"/>`;for(const y of [H/3,2*H/3])thirds+=`<path d="M0 ${y}H${Wp}" stroke="#ffffff" stroke-opacity=".55" stroke-width="1"/>`;
   const hf=hfov(f,sw),bg=[];for(const a2 of [-hf/2+1,0,hf/2-1]){const h=raycastWall(sc,p.x,p.y,...dv(p.r+a2));if(h&&h.w.name&&!bg.includes(h.w.name))bg.push(h.w.name)}
   const id='c'+cam.id+Math.round(Math.random()*1e6);
-  const html=`<svg viewBox="0 0 ${Wp} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${defs}<clipPath id="${id}"><rect width="${Wp}" height="${H}"/></clipPath></defs><rect width="${Wp}" height="${H}" fill="#d3d8d0"/><g clip-path="url(#${id})">${floor}${ph?'':thirds}${ph?`<g opacity=".88">${svg}</g>`:svg}</g>${ph?thirds:''}</svg>`;
+  const html=`<svg viewBox="0 0 ${Wp} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${defs}<clipPath id="${id}"><rect width="${Wp}" height="${H}"/></clipPath></defs><rect width="${Wp}" height="${H}" fill="#d3d8d0"/><g clip-path="url(#${id})">${floor}${ph||sbg?'':thirds}${ph||sbg?`<g opacity=".9">${svg}</g>`:svg}</g>${ph||sbg?thirds:''}</svg>`;
   if(!opt.lite){const an=axisNote(sc,cam,t);if(an)warn=warn?warn+' '+an:an}
   const hidL=!lightingOn(sc)&&sc.items.some(i=>i.kind==='light'),dark=out.filter(r=>r.dark).map(r=>r.name);
   const litNote=hidL?'':dark.length?`No light reaches ${dark.join(', ')}.`:'';
@@ -1337,9 +1443,9 @@ function renderBeats(){
 }
 function renderEmpty(){
   const e=$('#empty');const ban=$('#banner');
-  ban.hidden=true;{const n=$('#saveNote');n.hidden=S.mode!=='local';n.textContent='This browser only';n.title='Saved in this browser only'}
+  ban.hidden=true;{const n=$('#saveNote');n.hidden=S.mode!=='local';const dx=DBX.linked()&&cur()&&!(DBX.st().gone||[]).includes(cur().id);n.textContent=dx?'In Dropbox':'This browser only';n.title=dx?`Saved in this browser and in Dropbox/${DBX_DIR}`:'Saved in this browser only'}
   if(S.mode==='loading'){e.hidden=false;e.innerHTML=`<div class="card"><h2>Loading plans…</h2></div>`;return}
-  if(!S.scenes.size){e.hidden=false;e.innerHTML=`<div class="card"><h2>No plans yet</h2><p>Open the example to see how it works, or start a blank room. Set is the room and furniture; Shots is talent, cameras and beats.</p><p>You can also ask an AI chat to draw the room and blocking from scout photos or a floor plan, then bring it in with Share › Paste overhead.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="emptyEx">Open the example</button><button class="btn" id="emptyNew">Blank room</button><button class="btn" id="emptyImp">Import a plan file</button></div></div>`;return}
+  if(!S.scenes.size){e.hidden=false;e.innerHTML=`<div class="card"><h2>No plans yet</h2><p>Open the example to see how it works, or start a blank room. Set is the room and furniture; Shots is talent, cameras and beats.</p><p>You can also ask an AI chat to draw the room and blocking from scout photos or a floor plan, then bring it in with Share › Paste overhead.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="emptyEx">Open the example</button><button class="btn" id="emptyNew">Blank room</button><button class="btn" id="emptyScan">From a room scan</button><button class="btn" id="emptyImp">Import a plan file</button></div></div>`;return}
   e.hidden=true;
 }
 
@@ -1884,7 +1990,7 @@ function flushAll(){flushUsage();
 async function flush(id){
   let sc=S.scenes.get(id);if(!sc){S.pending.delete(id);return}
   if(S.mode==='local'){try{const raw=localStorage.getItem('shotplans:'+id);if(raw){const rd=JSON.parse(raw);if(remoteChanged(id,rd))takeRemote(id,rd)}sc=S.scenes.get(id);
-      const o=strip(sc);markSynced(id,o);localStorage.setItem('shotplans:'+id,JSON.stringify(o));const ids=new Set(JSON.parse(localStorage.getItem('shotplans:index')||'[]'));ids.add(id);localStorage.setItem('shotplans:index',JSON.stringify([...ids]))}catch(e){if(/quota/i.test(String(e&&(e.name+' '+e.message)))&&!S.fullWarned){S.fullWarned=1;toast('Couldn’t save: this browser’s storage for plans is full. Save plan files from Share, then delete productions you’re done with.')}}S.pending.delete(id);return}
+      const o=strip(sc);markSynced(id,o);localStorage.setItem('shotplans:'+id,JSON.stringify(o));const ids=new Set(JSON.parse(localStorage.getItem('shotplans:index')||'[]'));ids.add(id);localStorage.setItem('shotplans:index',JSON.stringify([...ids]));dbxSoon(id)}catch(e){if(/quota/i.test(String(e&&(e.name+' '+e.message)))&&!S.fullWarned){S.fullWarned=1;toast('Couldn’t save: this browser’s storage for plans is full. Save plan files from Share, then delete productions you’re done with.')}}S.pending.delete(id);return}
   if(!S.db){S.pending.delete(id);return}
   if(S.inflight.has(id)){S.again.add(id);return}
   S.inflight.add(id);const gen=S.gen.get(id)||0;let ok=false;
@@ -1917,7 +2023,7 @@ function replayUnsaved(){const ids=new Set(S.scenes.keys());try{for(let i=0;i<lo
     if(id===S.curId)toast('Recovered an edit that hadn’t finished saving.')}}
 async function removeScene(id){
   S.scenes.delete(id);S.hist.delete(id);
-  if(S.mode==='local'){try{localStorage.removeItem('shotplans:'+id);const ids=JSON.parse(localStorage.getItem('shotplans:index')||'[]').filter(x=>x!==id);localStorage.setItem('shotplans:index',JSON.stringify(ids))}catch(e){}}
+  if(S.mode==='local'){if(DBX.on)DBX.put(o=>{o.gone=[...new Set([...(o.gone||[]),id])]});try{localStorage.removeItem('shotplans:'+id);const ids=JSON.parse(localStorage.getItem('shotplans:index')||'[]').filter(x=>x!==id);localStorage.setItem('shotplans:index',JSON.stringify(ids))}catch(e){}}
   else{try{await S.db.collection('scenes').doc(id).delete()}catch(e){toast('Could not delete')}}
 }
 function sortedScenes(){return [...S.scenes.values()].sort((a,b)=>(a.order??0)-(b.order??0)||String(a.name).localeCompare(b.name))}
@@ -1928,7 +2034,7 @@ function goShot(i){const sc=cur();if(!sc||i<0||i>=sc.shots.length)return;remembe
 function lastPos(id){try{const m=JSON.parse(localStorage.getItem('shotplans:pos')||'{}')[id];if(m){S.shotId=m.shot||null;S.beat=m.beat||0}}catch(e){}}
 function rememberPos(){const sc=cur();if(!sc)return;(S.beatAt=S.beatAt||{})[shotOf(sc).id]=S.beat;try{const m=JSON.parse(localStorage.getItem('shotplans:pos')||'{}');m[sc.id]={shot:shotOf(sc).id,beat:S.beat};localStorage.setItem('shotplans:pos',JSON.stringify(m))}catch(e){}}
 function setScene(id){S.curId=id;S.shotId=null;S.beat=0;S.sel=null;S.t=null;S.playing=false;S.space=spaceFor(id);lastPos(id);try{localStorage.setItem('shotplans:last',id)}catch(e){}renderAll();fit()}
-function startLocal(){S.mode='local';try{const ids=JSON.parse(localStorage.getItem('shotplans:index')||'[]');for(const id of ids){if(!ID_OK.test(id))continue;try{const raw=localStorage.getItem('shotplans:'+id);if(raw){const o=JSON.parse(raw);markSynced(id,o);S.scenes.set(id,normalize({...clone(o),id}))}}catch(e){}}}catch(e){}pickInitial();renderAll();moveLocalPhotos()}
+function startLocal(){S.mode='local';try{const ids=JSON.parse(localStorage.getItem('shotplans:index')||'[]');for(const id of ids){if(!ID_OK.test(id))continue;try{const raw=localStorage.getItem('shotplans:'+id);if(raw){const o=JSON.parse(raw);markSynced(id,o);S.scenes.set(id,normalize({...clone(o),id}))}}catch(e){}}}catch(e){}pickInitial();renderAll();moveLocalPhotos();dbxStart().catch(()=>{})}
 async function init(){
   renderAll();
   const timer=setTimeout(()=>{if(S.mode==='loading')startLocal()},10000);
@@ -1981,13 +2087,15 @@ function sceneSheet(){
   const list=sortedScenes();
   let h=`<h3>Productions</h3><div class="list">${list.map(s=>`<button class="item ${s.id===S.curId?'on':''}" data-scene="${esc(s.id)}">${esc(s.name)}<span class="sub">${(s.groups||[]).length>1?s.groups.length+' scenes · ':''}${s.shots.length} shot${s.shots.length>1?'s':''} · ${s.cast.length} cast</span></button>`).join('')}</div>`;
   h+=`<h3>This production</h3><div class="list"><button class="item" data-do="settings">Production settings and notes</button><button class="item" data-do="dupscene">Duplicate production</button><button class="item" data-do="delscene" style="color:var(--danger)">Delete production</button></div>`;
-  h+=`<h3>New</h3><div class="list"><button class="item" data-do="newroom">Blank room…</button><button class="item" data-do="example">Example: sofa interview</button><button class="item" data-do="import">Import plan file…</button><button class="item" data-do="paste">Paste overhead…<span class="sub">a plan copied from here or sent back by an AI</span></button></div>`;
+  if(DBX.on)h+=`<h3>Storage</h3><div class="list"><button class="item" data-do="dropbox">Dropbox<span class="sub">${DBX.linked()?'connected: plans, photos and scans sync':'keep plans, photos and scans in your Dropbox'}</span></button></div>`;
+  h+=`<h3>New</h3><div class="list"><button class="item" data-do="newroom">Blank room…</button><button class="item" data-do="newscan">From a room scan…<span class="sub">GLB from Scaniverse or another LiDAR app</span></button><button class="item" data-do="example">Example: sofa interview</button><button class="item" data-do="import">Import plan file…</button><button class="item" data-do="paste">Paste overhead…<span class="sub">a plan copied from here or sent back by an AI</span></button></div>`;
   openSheet(h,e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.scene){closeSheet();setScene(b.dataset.scene)}
+    else if(b.dataset.do==='dropbox')dropboxSheet();
     else if(b.dataset.do==='settings'){closeSheet();S.sel=null;S.sceneInsp=true;renderInsp();revealPanel()}
     else if(b.dataset.do==='dupscene'){const sc=cur();if(!sc)return;const n=normalize(clone(sc));n.id=uid();n.name=sc.name+' copy';n.order=(sc.order??0)+.5;S.scenes.set(n.id,n);closeSheet();setScene(n.id);save(0)}
     else if(b.dataset.do==='delscene'){confirmSheet(`Delete “${esc(cur()?.name)}”?`,'This removes the production with its locations, scenes and shots for everyone who can open this page.','Delete',async()=>{const id=S.curId;S.curId=null;await removeScene(id);pickInitial();renderAll();fit()})}
-    else if(b.dataset.do==='newroom')newRoomSheet();else if(b.dataset.do==='example'){closeSheet();openExample()}else if(b.dataset.do==='import'){closeSheet();importJSON()}else if(b.dataset.do==='paste'){closeSheet();pasteOverhead()}});
+    else if(b.dataset.do==='newroom')newRoomSheet();else if(b.dataset.do==='newscan'){closeSheet();pickScan(true)}else if(b.dataset.do==='example'){closeSheet();openExample()}else if(b.dataset.do==='import'){closeSheet();importJSON()}else if(b.dataset.do==='paste'){closeSheet();pasteOverhead()}});
 }
 function nameSheet(title,val,ph,onName,rows,onRow){openSheet(`<h3>${title}</h3><div style="padding:0 16px 8px"><input type="text" id="ns-name" value="${esc(val||'')}" placeholder="${esc(ph)}" maxlength="60" style="width:100%" enterkeyhint="done"></div><div class="list">${rows.map(([k,n,sub,cls])=>`<button class="item${cls?' '+cls:''}" data-r="${k}"><span>${n}</span>${sub?`<span class="sub">${sub}</span>`:''}</button>`).join('')}</div><div class="acts"><button class="btn primary" data-r="done">Done</button></div>`,e=>{const b=e.target.closest('[data-r]');if(!b)return;const k=b.dataset.r;closeSheet();if(k!=='done')onRow(k)});
   const f=$('#ns-name');let pushed=false;f.addEventListener('input',()=>{if(!pushed){pushHist();pushed=true}onName(f.value.slice(0,60))});f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();closeSheet()}});if(S.coarse)f.blur();else f.select()}
@@ -2010,12 +2118,14 @@ function addMenu(which){
   if(which==='furn')h=`<h3>Furniture</h3><div class="grid">${Object.keys(FURN).map(k=>`<button data-shape="${k}">${iconFor(k)}${FURN[k].n}</button>`).join('')}</div>`;
   if(which==='light')h=`<h3>Light</h3><div class="list"><button class="item" data-l="point">Point source<span class="sub">fresnel, LED head, practical</span></button><button class="item" data-l="broad">Broad source<span class="sub">softbox, Spider, panel</span></button></div>`;
   if(which==='frame')h=`<h3>Diffusion frame</h3><div class="list">${FRAME_SIZES.map(s=>`<button class="item" data-fs="${s}">${s}×${s}</button>`).join('')}</div><p class="hint" style="padding:6px 16px 0">Pick diff, bounce, neg or silk after placing it.</p>`;
-  if(which==='arch')h=`<h3>Room</h3><div class="list"><button class="item" data-a="wall">Wall</button><button class="item" data-a="window">Window</button><button class="item" data-a="door">Door</button>${S.assets?`<button class="item" data-a="img">Underlay image<span class="sub">scan export or sketch to trace</span></button>`:''}</div>`;
+  if(which==='arch')h=`<h3>Room</h3><div class="list"><button class="item" data-a="wall">Wall</button><button class="item" data-a="window">Window</button><button class="item" data-a="door">Door</button><button class="item" data-a="scan">${scanOf(cur())?'Replace room scan':'Room scan'}<span class="sub">GLB from Scaniverse or another LiDAR app</span></button>${scanOf(cur())?`<button class="item" data-a="scanoff">Remove room scan</button>`:''}${S.assets?`<button class="item" data-a="img">Underlay image<span class="sub">scan export or sketch to trace</span></button>`:''}</div>`;
   openSheet(h,e=>{const b=e.target.closest('button');if(!b)return;closeSheet();
     if(b.dataset.shape)addItem('furn',{shape:b.dataset.shape});
     else if(b.dataset.l)addItem('light',{type:b.dataset.l});
     else if(b.dataset.fs)addItem('frame',{size:+b.dataset.fs});
     else if(b.dataset.a==='img')pickUnderlay();
+    else if(b.dataset.a==='scan')pickScan();
+    else if(b.dataset.a==='scanoff')removeScan();
     else if(b.dataset.a)addItem(b.dataset.a);});
 }
 // 35mm-equivalent focal length from a JPEG's EXIF (0 when there's none)
@@ -2034,7 +2144,8 @@ function pickScoutPhoto(cam){
       const ar=img.naturalWidth/img.naturalHeight,k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);
       cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);const data=cv.toDataURL('image/jpeg',.82);
       let src=data,asset;if(S.assets){const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.82));const res=await S.assets.upload(blob);src=res.url;asset=res.id}
-      else if(S.mode==='local'){try{const k='p'+uid();await LF.put(k,data);src='local:'+k}catch(e){}}
+      else if(S.mode==='local'){const sc0=cur();if(DBX.linked()&&sc0){try{src=await dbxPhoto(sc0.id,data,photoLabel(sc0,cam,cam.held||sc0.beats.length<2?'all':sc0.beats[S.beat].id))}catch(e){toast('Dropbox didn’t take the photo; kept on this device.')}}
+        if(src===data){try{const k='p'+uid();await LF.put(k,data);src='local:'+k}catch(e){}}}
       const sc=cur();if(!sc||!sc.items.includes(cam))return;S.phData.set(src,data);
       const p=poseT(sc,cam,S.beat),fi=frameInfo(sc,cam,S.beat,320,{lite:true,nophoto:true});
       // a phone photo carries its lens; a frame grab from a viewfinder app is assumed to be framed for this camera and lens
@@ -2046,6 +2157,33 @@ function pickScoutPhoto(cam){
 }
 // exports draw frames as images, which can't load URLs: inline every scout photo first
 async function inlinePhotos(sc){for(const it of sc.items){if(it.kind!=='cam'||!it.photos)continue;for(const ph of Object.values(it.photos))if(!ph.src.startsWith('data:'))await phData(ph.src)}}
+function pickScan(fresh){
+  // the picker stays in the page until a file comes back: iOS can drop a detached input before it reports the file
+  document.querySelectorAll('input.scanpick').forEach(x=>x.remove());
+  const inp=document.createElement('input');inp.type='file';inp.accept='.glb,model/gltf-binary';inp.className='scanpick';inp.hidden=true;document.body.appendChild(inp);
+  inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;const K=scanKit();if(!K){toast('The scan tools did not load');return}
+    openSheet(`<h3>Room scan</h3><p class="hint" style="padding:0 16px 8px">Reading ${esc(f.name)} (${(f.size/1048576).toFixed(1)} MB)…${K.lib?'':' The first scan also loads the 3D tools, which can take a little while on a phone connection.'}</p>`);
+    try{const buf=await f.arrayBuffer();await K.three();const m=await K.parse(buf);const an=K.analyze(m.tris);
+      const id='scan-'+uid()+uid();let sc=fresh?null:cur(),g=sc&&grpOf(sc,shotOf(sc)),L=sc&&locOf(sc,g);
+      await K.put(id,{name:f.name,buf,at:Date.now()});K.scans.set(id,{root:m.root});
+      const ft=v=>`${Math.floor(v)}′${Math.round((v%1)*12)}″`,nw=an.walls.length,haveWalls=!!sc&&allItems(sc).some(i=>i.kind==='wall'&&(i.loc===L.id||i.grp===g.id));
+      openSheet(`<h3>Room scan</h3><p class="hint" style="padding:0 16px">${esc(f.name)}: about ${ft(an.size[0])} × ${ft(an.size[1])}, ceiling ${ft(an.ceiling)}. Found ${nw} wall${nw===1?'':'s'}; check them against the scan underneath and delete any that are cabinets or furniture.</p><div class="list">${nw?`<button class="item" data-sc="walls">${haveWalls?'Replace this location’s walls with the scan’s':'Draw the scan’s walls'}</button>`:''}<button class="item" data-sc="keep">${haveWalls?'Keep my walls, just add the scan':'Just add the scan, no walls'}</button></div><div class="acts"><button class="btn" data-sc="cancel">Cancel</button></div>`,e=>{
+        const b=e.target.closest('[data-sc]');if(!b)return;closeSheet();if(b.dataset.sc==='cancel'){K.del(id);K.scans.delete(id);return}
+        if(fresh){const pid=uid();S.scenes.set(pid,normalize({id:pid,name:f.name.replace(/\.glb$/i,'')||'Scanned room',order:Date.now()/1e12+S.scenes.size,sensor:'ff',beats:[{id:uid(),name:''}],items:[]}));setScene(pid);sc=cur();g=grpOf(sc,shotOf(sc));L=locOf(sc,g)}
+        pushHist();const old=L.scan;L.scan={id,name:f.name,...an.place};
+        if(b.dataset.sc==='walls'){const isW=i=>i.kind==='wall'&&(i.loc===L.id||i.grp===g.id);sc.items=sc.items.filter(i=>!isW(i));if(sc.stash)sc.stash=sc.stash.filter(i=>!isW(i));
+          for(const w of an.walls)sc.items.push({id:uid(),kind:'wall',name:'',...w,t:.45,loc:L.id})}
+        if(S.space!=='set')setSpace('set',true);renderAll();fit(true);save(0);toast('Scan added. It shows under the plan and behind the talent in each frame.');
+        if(DBX.linked())dbxScan(sc.id,id,f.name,buf)});
+    }catch(err){console.warn(err);closeSheet();toast('Could not read that scan: '+(err?.message||'error').slice(0,80))}};
+  inp.click();
+}
+// with Dropbox connected the scan file goes to the production's scans folder, so other devices can fetch it
+async function dbxScan(pid,scanId,name,buf){try{await dbxPush(pid);const fo=dbxFolder(pid);if(!fo)return;
+  const m=await DBX.up(`${fo}/scans/${dbxSafe(name.replace(/\.glb$/i,''))}.glb`,new Blob([buf],{type:'model/gltf-binary'}),'add',true);
+  const sc=S.scenes.get(pid);if(!sc)return;for(const L of sc.locs||[])if(L.scan&&L.scan.id===scanId)L.scan.dbx=m.path_display;S.pending.add(pid);flush(pid);toast('Scan copied to Dropbox.')}
+  catch(e){toast('Dropbox didn’t take the scan; it’s kept on this device.')}}
+function removeScan(){const sc=cur();if(!sc)return;const L=locOf(sc,grpOf(sc,shotOf(sc)));if(!L||!L.scan)return;pushHist();delete L.scan;renderAll();save(0);toast('Scan removed from this location. Undo brings it back.')}
 function pickUnderlay(){
   const inp=fileInput();inp.type='file';inp.accept='image/*';
   inp.onchange=async()=>{const f=inp.files[0];if(!f||!S.assets)return;toast('Uploading…');
@@ -2447,13 +2585,19 @@ function importListSheet(){const sc=cur();if(!sc)return;used('list.import');
     prev.innerHTML=`<p class="hint" style="padding:0 16px">${parsed.scenes.length} scene${parsed.scenes.length===1?'':'s'}, ${n} shot${n===1?'':'s'}${parsed.header?'':' (no header row: read in the column order above)'}.${named?` ${named} location${named===1?'':'s'}${known?`, ${known} already here`:''}; a new location starts as an empty room.`:''}</p>`};
   ta.addEventListener('input',show);ta.addEventListener('paste',()=>setTimeout(show,0))}
 // one row per scene, then one per shot, in his layout, with what the plan knows added on the right
-function listRows(sc){const sm=summary(sc),out=[[...LIST_COLS.map(c=>c[1]),'Cameras','Talent','Beats']];const blank=()=>LIST_COLS.map(()=>'');
+// where a scout photo or room scan is kept, as the sheet shows it
+const mediaWhere=src=>src.startsWith('dbx:')?DBX.full(src.slice(4)):/^(local|data):/.test(src)?'on this device':'in the app';
+function listRows(sc){const sm=summary(sc),out=[[...LIST_COLS.map(c=>c[1]),'Cameras','Talent','Beats']];const blank=()=>LIST_COLS.map(()=>'');const media=[];
   sc.groups.forEach((g,gi)=>{const xs=shotsIn(sc,g);if(!xs.length&&!g.num&&sc.groups.length===1)return;const r=blank();const put=(row,k,v)=>row[LIST_COLS.findIndex(c=>c[0]===k)]=v||'';
     put(r,'num',sceneNum(sc,g));for(const k of ['ie','time','syn','intent','notes'])put(r,k,g[k]);put(r,'loc',locOf(sc,g).name);if(g.name)put(r,'syn',g.syn?`${g.name}: ${g.syn}`:g.name);out.push([...r,'','','']);
+    {const L=locOf(sc,g),q=L&&L.scan;media.push(['',q?(q.dbx?DBX.full(q.dbx):`${q.name||'scan'} (on this device)`):''])};
     for(const sh of xs){const row=blank(),info=sm.shots[sc.shots.indexOf(sh)];const code=shotCode(sc,sh);
       put(row,'shot',code.slice(sceneNum(sc,g).length));put(row,'type',sh.type);put(row,'desc',sh.name&&sh.desc?`${sh.name}: ${sh.desc}`:sh.name||sh.desc);put(row,'tools',sh.tools);put(row,'notes',sh.notes);
       const cams=info?info.cams.map(c=>{const ls=[...new Set(c.per.filter(Boolean).map(p=>p.spec.split(' · ')[0]))];return `${c.name} ${ls.join('/')}`.trim()}).join(', '):'';
-      out.push([...row,cams,info?info.cast.join(', '):'',sh.beats.length>1?sh.beats.map((b,i)=>b.name||`Beat ${i+1}`).join(' / '):''])}});
+      out.push([...row,cams,info?info.cast.join(', '):'',sh.beats.length>1?sh.beats.map((b,i)=>b.name||`Beat ${i+1}`).join(' / '):'']);
+      media.push([sc.items.filter(c=>c.kind==='cam'&&c.shot===sh.id&&c.photos).flatMap(c=>Object.entries(c.photos).filter(([,ph])=>ph&&ph.src).map(([k,ph])=>{const bi=sh.beats.findIndex(b=>b.id===k);return `${c.name}${bi>=0&&sh.beats.length>1?` beat ${bi+1}`:''}: ${mediaWhere(ph.src)}`})).join('; '),''])}});
+  // scout photo and room scan columns, when the production has any
+  for(const [ci,head] of [[0,'Scout photos'],[1,'Room scan']])if(media.some(m=>m[ci])){out[0].push(head);out.slice(1).forEach((r,i)=>r.push(media[i][ci]))}
   return out}
 function copyListTSV(sc){used('list.tsv');const t=listRows(sc).map(r=>r.map(c=>String(c).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
   try{navigator.clipboard.writeText(t).then(()=>toast('Copied. Paste into cell A1 of a new sheet.'),()=>toast('Copy blocked here; use Download as .csv'))}catch(err){toast('Copy blocked here; use Download as .csv')}}
@@ -2467,7 +2611,7 @@ async function saveFile(filename,blob){
   toast('Downloads are not available in this view')}
 async function exportJSON(){const sc=cur();if(!sc)return;const doc={app:'Overheads',schemaVersion:SCHEMA_VERSION,exportedAt:new Date().toISOString(),scene:strip(sc)};
   // the file carries its scout photos when they live only in this browser
-  for(const it of doc.scene.items){if(it.kind!=='cam'||!it.photos)continue;for(const ph of Object.values(it.photos))if(ph.src.startsWith('local:')){const v=await phData(ph.src);if(v)ph.src=v;else delete ph.src}
+  for(const it of doc.scene.items){if(it.kind!=='cam'||!it.photos)continue;for(const ph of Object.values(it.photos))if(/^(local|dbx):/.test(ph.src)){const v=await phData(ph.src);if(v)ph.src=v;else delete ph.src}
     for(const [k,ph] of Object.entries(it.photos))if(!ph.src)delete it.photos[k]}
   saveFile(`${(sc.name.replace(/[^\p{L}\p{N}\- ]+/gu,'').trim()||'plan')}.shotplan.json`,new Blob([JSON.stringify(doc,null,1)],{type:'application/json'}))}
 function addScenes(list,label){let last=null;for(const raw of list){if(!raw||typeof raw!=='object')continue;const id=uid();const n=normalize({...clone(raw),id});
@@ -2662,7 +2806,7 @@ $('#beats').onclick=e=>{const b=e.target.closest('button');if(!b||S.busy)return;
   if(b.id==='addBeat'){pushHist();addBeat();renderAll();save();if(sc.beats.length===2)toast('Beat 2: drag people and cameras to where they are next. ▶ plays the move.');return}
   if(b.dataset.beat!=null){const i=+b.dataset.beat;if(i===S.beat&&S.t==null&&!S.sel){beatSheet();return}S.playing=false;S.t=null;S.beat=i;renderAll()}};
 for(const id of ['#insp-d','#insp-m']){const el=$(id);el.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.more'))S.moreOpen=e.target.open},true);el.addEventListener('input',onField);el.addEventListener('change',onField);el.addEventListener('click',onAct)}
-$('#empty').addEventListener('click',e=>{if(e.target.id==='emptyNew')newRoomSheet();if(e.target.id==='emptyEx')openExample();if(e.target.id==='emptyImp')importJSON()});
+$('#empty').addEventListener('click',e=>{if(e.target.id==='emptyNew')newRoomSheet();if(e.target.id==='emptyScan')pickScan(true);if(e.target.id==='emptyEx')openExample();if(e.target.id==='emptyImp')importJSON()});
 // keyboard: arrows nudge what's selected (else step beats), [ ] turn it, Cmd/Ctrl+D duplicates, PageUp/PageDown change shot
 function nudgeStep(sel){const key=`${S.curId}|${S.shotId}|${S.beat}|${sel.join(',')}`,now=performance.now();
   if(S.lastNudge==null||now-S.lastNudge>1200||S.nudgeKey!==key)pushHist();S.lastNudge=now;S.nudgeKey=key}
@@ -2735,8 +2879,197 @@ window.__shotplans={addItem,landingPose,freeSpot,wallSpot,readOverhead,copyForAI
 addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow'))document.body.classList.add('kbd')},true);addEventListener('pointerdown',()=>{document.body.classList.remove('kbd');const t=$('#toast');if(!t.hidden&&performance.now()-(toast.at||0)>700)t.hidden=true},true);
 for(const id of ['#insp-d','#insp-m'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('input[type=number]')){e.preventDefault();e.target.blur()}});
 for(const id of ['#insp-d','#insp-m'])$(id).addEventListener('focusin',e=>{const el=e.target;if(el.matches&&el.matches('input[type=number]'))setTimeout(()=>{try{el.select()}catch(_){}},0)});
+const scanRemote=async q=>q.dbx&&DBX.linked()?await (await DBX.down(q.dbx)).blob.arrayBuffer():null;
+window.addEventListener('scankit',()=>{scanKit().onReady=()=>renderAll();scanKit().fetchRemote=scanRemote;if(cur())renderAll()});if(window.ScanKit){window.ScanKit.onReady=()=>renderAll();window.ScanKit.fetchRemote=scanRemote}
 init();
 })();
+</script>
+<script type="module">
+// ScanKit: room scans (a textured GLB from Scaniverse or similar) as a floor-plan underlay, suggested walls,
+// and the real room behind the talent in each camera frame. three.js loads only when a scan is used.
+// Plan space is feet, x right and y down the page; heights are feet above the scan's floor.
+const FT = 3.28084, RAD = Math.PI / 180;
+const K = window.ScanKit = {
+  lib: null, scans: new Map(), loading: new Map(), under: new Map(), frames: new Map(), onReady: null,
+
+  async three() {
+    if (!this.lib) {
+      const THREE = await import('three');
+      const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+      this.lib = { THREE, GLTFLoader };
+    }
+    return this.lib;
+  },
+
+  // ---- storage: the scan file stays on this device, in IndexedDB; the plan only keeps its id and placement
+  db() {
+    return this._db || (this._db = new Promise((ok, no) => {
+      const r = indexedDB.open('shotplans-scans', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('glb');
+      r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+    }));
+  },
+  async put(id, rec) { const d = await this.db(); return new Promise((ok, no) => { const t = d.transaction('glb', 'readwrite'); t.objectStore('glb').put(rec, id); t.oncomplete = ok; t.onerror = () => no(t.error); }); },
+  async get(id) { const d = await this.db(); return new Promise((ok, no) => { const q = d.transaction('glb').objectStore('glb').get(id); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); },
+  async del(id) { const d = await this.db(); return new Promise(ok => { const t = d.transaction('glb', 'readwrite'); t.objectStore('glb').delete(id); t.oncomplete = ok; t.onerror = ok; }); },
+
+  // ---- parse a GLB into an unlit, double-sided model with its texture sized for this device
+  async parse(buf) {
+    const { THREE, GLTFLoader } = await this.three();
+    const g = await new GLTFLoader().parseAsync(buf, '');
+    const coarse = matchMedia('(pointer:coarse)').matches;
+    const cap = Math.min(coarse ? 2048 : 4096, this.renderer().capabilities.maxTextureSize);
+    const tris = [];
+    g.scene.updateMatrixWorld(true);
+    g.scene.traverse(o => {
+      if (!o.isMesh) return;
+      const m = o.material, map = m && m.map;
+      if (map && map.image && Math.max(map.image.width, map.image.height) > cap) {
+        const im = map.image, k = cap / Math.max(im.width, im.height), c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        const t = new THREE.CanvasTexture(c); t.flipY = map.flipY; t.colorSpace = map.colorSpace; t.wrapS = map.wrapS; t.wrapT = map.wrapT;
+        o.material = new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide });
+        map.dispose();
+      } else o.material = new THREE.MeshBasicMaterial({ map: map || null, color: map ? 0xffffff : 0xb8bcb4, side: THREE.DoubleSide });
+      // world-space triangles for the analysis
+      const pos = o.geometry.attributes.position, idx = o.geometry.index, mw = o.matrixWorld, v = new THREE.Vector3();
+      const P = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(mw); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; }
+      tris.push({ P, I: idx ? idx.array : null, n: idx ? idx.count / 3 : pos.count / 3 });
+    });
+    return { root: g.scene, tris };
+  },
+
+  // ---- find the floor, the walls' direction, and the walls themselves
+  analyze(tris) {
+    const T = []; // [cx, cy, cz, nx, ny, nz, area]
+    for (const { P, I, n } of tris) {
+      for (let t = 0; t < n; t++) {
+        const a = I ? I[t * 3] : t * 3, b = I ? I[t * 3 + 1] : t * 3 + 1, c = I ? I[t * 3 + 2] : t * 3 + 2;
+        const ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2], ux = P[b * 3] - ax, uy = P[b * 3 + 1] - ay, uz = P[b * 3 + 2] - az, wx = P[c * 3] - ax, wy = P[c * 3 + 1] - ay, wz = P[c * 3 + 2] - az;
+        let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const L = Math.hypot(nx, ny, nz); if (L < 1e-9) continue;
+        T.push(ax + (ux + wx) / 3, ay + (uy + wy) / 3, az + (uz + wz) / 3, nx / L, ny / L, nz / L, L / 2);
+      }
+    }
+    const N = T.length / 7, at = (i, k) => T[i * 7 + k];
+    // floor: the height with the most upward-facing area, in the lower half of the scan
+    let ymin = Infinity, ymax = -Infinity; for (let i = 0; i < N; i++) { const y = at(i, 1); if (y < ymin) ymin = y; if (y > ymax) ymax = y; }
+    const fb = new Float64Array(400), bw = (ymax - ymin) / 400 || 1;
+    for (let i = 0; i < N; i++) if (Math.abs(at(i, 4)) > .9 && at(i, 1) < (ymin + ymax) / 2) fb[Math.min(399, Math.floor((at(i, 1) - ymin) / bw))] += at(i, 6);
+    let fi = 0; for (let i = 1; i < 400; i++) if (fb[i] > fb[fi]) fi = i; const fy = ymin + (fi + .5) * bw;
+    // wall band: vertical surfaces from 1.0 to 2.0 m above the floor (above counters, below most door heads)
+    const band = []; for (let i = 0; i < N; i++) { const h = at(i, 1) - fy; if (h > 1.0 && h < 2.0 && Math.abs(at(i, 4)) < .25) band.push(i); }
+    // walls' direction: area-weighted normal angle modulo 90°
+    const ah = new Float64Array(90); for (const i of band) { let d = Math.atan2(at(i, 5), at(i, 3)) / RAD; d = ((d % 90) + 90) % 90; ah[Math.floor(d) % 90] += at(i, 6); }
+    let ai = 0, best = -1; for (let i = 0; i < 90; i++) { const s = ah[(i + 89) % 90] + ah[i] * 2 + ah[(i + 1) % 90]; if (s > best) { best = s; ai = i; } }
+    let sx = 0, sy = 0; for (let d = -3; d <= 3; d++) { const k = (ai + d + 90) % 90, ang = (ai + d + .5) * 4 * RAD; sx += Math.cos(ang) * ah[k]; sy += Math.sin(ang) * ah[k]; }
+    const dom = Math.atan2(sy, sx) / 4 / RAD; // degrees; rotating by -dom lines the walls up with the axes
+    const a = -dom, ca = Math.cos(a * RAD), sa = Math.sin(a * RAD), R = (x, z) => [x * ca - z * sa, x * sa + z * ca];
+    // floor centre (for telling a wall from a cabinet front in front of it)
+    let fx = 0, fz = 0, fw = 0; for (let i = 0; i < N; i++) if (at(i, 4) > .9 && Math.abs(at(i, 1) - fy) < .08) { const [x, z] = R(at(i, 0), at(i, 2)); fx += x * at(i, 6); fz += z * at(i, 6); fw += at(i, 6); }
+    const cx = fw ? fx / fw : 0, cz = fw ? fz / fw : 0;
+    // planes facing each axis: histogram of position, peaks, then where along the plane there is surface
+    const segs = [];
+    for (const axis of [0, 1]) { // 0: walls of constant x (normals along x)
+      const pts = []; for (const i of band) { const [nx, nz] = R(at(i, 3), at(i, 5)); if (Math.abs(axis ? nz : nx) < .9) continue; const [x, z] = R(at(i, 0), at(i, 2)); pts.push(axis ? z : x, axis ? x : z, at(i, 6)); }
+      if (!pts.length) continue;
+      let lo = Infinity, hi = -Infinity; for (let k = 0; k < pts.length; k += 3) { lo = Math.min(lo, pts[k]); hi = Math.max(hi, pts[k]); }
+      const B = .02, nb = Math.max(1, Math.ceil((hi - lo) / B) + 1), h = new Float64Array(nb);
+      for (let k = 0; k < pts.length; k += 3) h[Math.floor((pts[k] - lo) / B)] += pts[k + 2];
+      const sm = h.map((_, i) => (h[i - 2] || 0) + (h[i - 1] || 0) * 2 + h[i] * 3 + (h[i + 1] || 0) * 2 + (h[i + 2] || 0));
+      const peaks = []; for (let i = 0; i < nb; i++) if (sm[i] > 1.2 && sm[i] >= (sm[i - 1] || 0) && sm[i] > (sm[i + 1] || 0)) peaks.push([lo + (i + .5) * B, sm[i]]);
+      peaks.sort((p, q) => q[1] - p[1]); const kept = []; for (const p of peaks) if (!kept.some(q => Math.abs(q[0] - p[0]) < .25)) kept.push(p);
+      for (const [pos] of kept) {
+        const along = []; for (let k = 0; k < pts.length; k += 3) if (Math.abs(pts[k] - pos) < .06) along.push(pts[k + 1], pts[k + 2]);
+        if (!along.length) continue;
+        let l2 = Infinity, h2 = -Infinity; for (let k = 0; k < along.length; k += 2) { l2 = Math.min(l2, along[k]); h2 = Math.max(h2, along[k]); }
+        const C = .1, nc = Math.ceil((h2 - l2) / C) + 1, occ = new Float64Array(nc); for (let k = 0; k < along.length; k += 2) occ[Math.floor((along[k] - l2) / C)] += along[k + 1];
+        let s0 = -1, last = -1; const runs = [];
+        for (let i = 0; i <= nc; i++) { const on = i < nc && occ[i] > .02; if (on) { if (s0 < 0) s0 = i; last = i; } else if (s0 >= 0 && (i - last) * C > .35) { runs.push([s0, last]); s0 = -1; } }
+        if (s0 >= 0) runs.push([s0, last]);
+        for (const [i0, i1] of runs) { const u0 = l2 + i0 * C, u1 = l2 + (i1 + 1) * C; if (u1 - u0 >= .6) segs.push({ axis, pos, u0, u1 }); }
+      }
+    }
+    // a cabinet front or appliance face parallel to a wall and close in front of it: keep the one farther from the room's centre
+    const dist = s => Math.abs(s.pos - (s.axis ? cz : cx));
+    const out = segs.filter(s => !segs.some(o => o !== s && o.axis === s.axis && Math.abs(o.pos - s.pos) < .7 && Math.sign(o.pos - (o.axis ? cz : cx)) === Math.sign(s.pos - (s.axis ? cz : cx)) &&
+      dist(o) > dist(s) && Math.min(o.u1, s.u1) - Math.max(o.u0, s.u0) > .5 * Math.min(o.u1 - o.u0, s.u1 - s.u0)));
+    // place the plan: the walls' outer corner at the origin
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const s of out) { const xs = s.axis ? [s.u0, s.u1] : [s.pos, s.pos], zs = s.axis ? [s.pos, s.pos] : [s.u0, s.u1]; x0 = Math.min(x0, ...xs); x1 = Math.max(x1, ...xs); z0 = Math.min(z0, ...zs); z1 = Math.max(z1, ...zs); }
+    if (!isFinite(x0)) { x0 = cx - 2; z0 = cz - 2; x1 = cx + 2; z1 = cz + 2; }
+    const place = { a, ox: x0 - .3, oz: z0 - .3, fy };
+    const P = (x, z) => [(x - place.ox) * FT, (z - place.oz) * FT];
+    const walls = out.map(s => {
+      const out1 = Math.sign(s.pos - (s.axis ? cz : cx)) || 1, p = s.pos + out1 * .07; // wall centre line sits half a wall's thickness behind its surface
+      const [ax, ay] = s.axis ? P(s.u0, p) : P(p, s.u0), [bx, by] = s.axis ? P(s.u1, p) : P(p, s.u1);
+      return { x1: +ax.toFixed(2), y1: +ay.toFixed(2), x2: +bx.toFixed(2), y2: +by.toFixed(2) };
+    });
+    return { place, walls, size: [(x1 - x0) * FT, (z1 - z0) * FT], ceiling: (ymax - fy) * FT };
+  },
+
+  // ---- a model placed in plan space
+  rig(scan) {
+    const S = this.scans.get(scan.id); if (!S) return null;
+    if (S.key !== `${scan.a},${scan.ox},${scan.oz},${scan.fy}`) {
+      const { THREE } = this.lib;
+      if (!S.group) { S.group = new THREE.Group(); S.group.add(S.root); S.scene = new THREE.Scene(); S.scene.add(S.group); }
+      S.group.scale.setScalar(FT); S.group.rotation.set(0, -scan.a * RAD, 0);
+      S.group.position.set(-scan.ox * FT, -scan.fy * FT, -scan.oz * FT); S.group.updateMatrixWorld(true);
+      S.key = `${scan.a},${scan.ox},${scan.oz},${scan.fy}`; this.under.delete(scan.id); for (const k of this.frames.keys()) if (k.startsWith(scan.id + '|')) this.frames.delete(k);
+    }
+    return S;
+  },
+  renderer() {
+    if (!this._r) { const { THREE } = this.lib; this._r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false }); this._r.setClearColor(0xc9cdc5); }
+    return this._r;
+  },
+
+  // ---- load a stored scan (async); callers draw without it until it's ready
+  ensure(scan) {
+    if (!scan || this.scans.has(scan.id) || this.loading.has(scan.id)) return;
+    const p = (async () => {
+      await this.three(); let rec = await this.get(scan.id);
+      // not on this device yet: fetch it from where the plan says it's kept (Dropbox), and keep a copy here
+      if (!rec && this.fetchRemote) { const buf = await this.fetchRemote(scan).catch(() => null); if (buf) { rec = { name: scan.name, buf, at: Date.now() }; await this.put(scan.id, rec).catch(() => {}); } }
+      if (!rec) { this.missing = this.missing || new Set(); this.missing.add(scan.id); return; }
+      const m = await this.parse(rec.buf); this.scans.set(scan.id, { root: m.root });
+    })().catch(e => console.warn('scan load', e)).finally(() => { this.loading.delete(scan.id); this.onReady && this.onReady(); });
+    this.loading.set(scan.id, p);
+  },
+  has(scan) { return !!scan && this.scans.has(scan.id); },
+
+  // ---- top-down picture of the room below 1.9 m, as an underlay in plan feet
+  underlay(scan) {
+    const S = this.rig(scan); if (!S) return null;
+    if (this.under.has(scan.id)) return this.under.get(scan.id);
+    const { THREE } = this.lib, r = this.renderer();
+    const box = new THREE.Box3().setFromObject(S.group), x0 = box.min.x, x1 = box.max.x, z0 = box.min.z, z1 = box.max.z;
+    const ppf = Math.min(40, 2048 / Math.max(x1 - x0, z1 - z0)), W = Math.round((x1 - x0) * ppf), H = Math.round((z1 - z0) * ppf);
+    const cam = new THREE.OrthographicCamera(x0, x1, -z0, -z1, .01, 50); // looking straight down, page-up is -y
+    cam.position.set(0, 1.9 * FT, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0);
+    r.setPixelRatio(1); r.setSize(W, H, false); r.setClearColor(0xffffff); r.render(S.scene, cam); r.setClearColor(0xc9cdc5);
+    const u = { url: r.domElement.toDataURL('image/jpeg', .82), x: x0, y: z0, w: x1 - x0, h: z1 - z0 };
+    this.under.set(scan.id, u); return u;
+  },
+
+  // ---- the room as this camera sees it: same position, height, pan, tilt and lens as the app's frame drawing
+  frame(scan, x, y, h, r, tilt, s, Wp, H) {
+    const S = this.rig(scan); if (!S) return null;
+    const key = `${scan.id}|${[x, y, h, r, tilt, s, Wp, H].map(v => Math.round(v * 100) / 100).join(',')}`;
+    if (this.frames.has(key)) return this.frames.get(key);
+    const { THREE } = this.lib, rr = this.renderer();
+    const vf = 2 * Math.atan(H / 2 / s) / RAD, cam = new THREE.PerspectiveCamera(vf, Wp / H, .8, 300);
+    cam.position.set(x, h, y); cam.rotation.order = 'YXZ'; cam.rotation.set(tilt, -r * RAD, 0); cam.updateMatrixWorld(true);
+    const k = Math.min(2, devicePixelRatio || 1); rr.setPixelRatio(1); rr.setSize(Math.round(Wp * k), Math.round(H * k), false); rr.render(S.scene, cam);
+    const url = rr.domElement.toDataURL('image/jpeg', .8);
+    if (this.frames.size > 80) this.frames.delete(this.frames.keys().next().value);
+    this.frames.set(key, url); return url;
+  },
+};
+window.dispatchEvent(new Event('scankit'));
+
 </script>
 
 <script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}</script>
